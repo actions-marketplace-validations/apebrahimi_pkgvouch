@@ -1,0 +1,40 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.apebrahimi/pkgvouch",
+  "description": "Polyglot pre-install package integrity, cryptographic provenance (npm SLSA, PyPI PEP 740, Go sumdb), and slopsquatting firewall for npm, PyPI, Cargo, and Go.",
+  "repository": {
+    "url": "https://github.com/apebrahimi/pkgvouch",
+    "source": "github"
+  },
+  "version": "0.1.0",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "pkgvouch",
+      "version": "0.1.0",
+      "transport": {
+        "type": "stdio"
+      },
+      "packageArguments": [
+        {
+          "type": "positional",
+          "value": "mcp"
+        }
+      ]
+    },
+    {
+      "registryType": "pypi",
+      "identifier": "pkgvouch",
+      "version": "0.1.0",
+      "transport": {
+        "type": "stdio"
+      },
+      "packageArguments": [
+        {
+          "type": "positional",
+          "value": "mcp"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pkgvouch"
+version = "0.1.0"
+description = "Polyglot pre-install package integrity, cryptographic provenance, and slopsquatting firewall."
+license = { text = "Apache-2.0" }
+requires-python = ">=3.9"
+keywords = ["security", "supply-chain", "slopsquatting", "provenance", "mcp"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Environment :: Console",
+  "Intended Audience :: Developers",
+  "License :: OSI Approved :: Apache Software License",
+  "Topic :: Security",
+]
+
+[project.urls]
+Homepage = "https://github.com/apebrahimi/pkgvouch"
+Repository = "https://github.com/apebrahimi/pkgvouch"
+Issues = "https://github.com/apebrahimi/pkgvouch/issues"
+
+[project.scripts]
+pkgvouch = "pkgvouch:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["pkgvouch*"]

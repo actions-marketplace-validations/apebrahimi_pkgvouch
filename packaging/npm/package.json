@@ -1,0 +1,34 @@
+{
+  "name": "pkgvouch",
+  "version": "0.1.0",
+  "description": "Polyglot pre-install package integrity, cryptographic provenance, and slopsquatting firewall.",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/apebrahimi/pkgvouch.git"
+  },
+  "homepage": "https://github.com/apebrahimi/pkgvouch",
+  "bugs": "https://github.com/apebrahimi/pkgvouch/issues",
+  "keywords": [
+    "security",
+    "supply-chain",
+    "slopsquatting",
+    "typosquatting",
+    "provenance",
+    "slsa",
+    "mcp",
+    "claude-code",
+    "cursor",
+    "codex",
+    "antigravity"
+  ],
+  "bin": {
+    "pkgvouch": "bin/pkgvouch.js"
+  },
+  "files": [
+    "bin/pkgvouch.js"
+  ],
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

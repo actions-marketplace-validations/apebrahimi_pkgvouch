@@ -1,5 +1,6 @@
 pub mod archive;
 pub mod corpus;
+pub mod mcp;
 pub mod output;
 pub mod parser;
 pub mod policy;
