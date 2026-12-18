@@ -209,27 +209,53 @@ impl PolicyEngine {
             }
         }
 
-        // Pre-query OSV batch for public registry candidates when online.
+        // Pre-query OSV batch for uncached public registry candidates when online.
         let mut osv_map: Vec<Vec<String>> = vec![Vec::new(); coords.len()];
         let mut osv_error: Option<String> = None;
         if !self.config.offline {
+            let cache_probe = MetadataCache::open_in_dir(&self.cache_dir).ok();
             let public_indices: Vec<usize> = coords
                 .iter()
                 .enumerate()
                 .filter(|(_, c)| {
-                    c.source_kind == SourceKind::Registry
-                        && !self
+                    if c.source_kind != SourceKind::Registry
+                        || self
                             .workspace
                             .is_local_workspace_package(c.ecosystem, &c.normalized_name)
-                        && !self.is_private_target(c)
-                        && self
+                        || self.is_private_target(c)
+                        || self
                             .corpus
                             .lookup_malicious(c.ecosystem, &c.normalized_name)
-                            .is_none()
-                        && self
+                            .is_some()
+                        || self
                             .corpus
                             .lookup_slopsquat(c.ecosystem, &c.normalized_name)
-                            .is_none()
+                            .is_some()
+                        || self
+                            .corpus
+                            .find_typosquat(c.ecosystem, &c.normalized_name)
+                            .is_some()
+                    {
+                        return false;
+                    }
+                    if let Some(ref cp) = cache_probe {
+                        let reg_url = redact_url_credentials(
+                            self.client.endpoints.public_base_for(c.ecosystem),
+                        );
+                        if cp
+                            .get(
+                                c.ecosystem,
+                                &c.normalized_name,
+                                &c.version_spec,
+                                &reg_url,
+                                false,
+                            )
+                            .is_some()
+                        {
+                            return false;
+                        }
+                    }
+                    true
                 })
                 .map(|(i, _)| i)
                 .collect();

@@ -318,6 +318,18 @@ async fn cmd_exec_check(args: &[String], opts: EvalOptions, flags: &GlobalFlags)
         }
     };
 
+    // Fast path: lex shell command before loading the offline corpus or HTTP/TLS
+    // client so non-install commands (`git status`, `pytest`, `cargo test`) pass
+    // through in a few milliseconds.
+    let pre_parse = pkgvouch::parser::parse_command(&resolved_cmd);
+    if !pre_parse.has_install_activity() {
+        let env = Envelope::new(
+            Status::Ok,
+            "No package installation or supply-chain activity detected.",
+        );
+        return emit_and_exit(&env, flags);
+    }
+
     let engine = match PolicyEngine::build(opts) {
         Ok(e) => e,
         Err(err) => {
@@ -667,7 +679,7 @@ fn emit_and_exit(env: &Envelope, flags: &GlobalFlags) -> i32 {
                         "prov:none"
                     };
                     println!(
-                        "  {dec} {:<6} {:<30} {:<12} age={:<6} {} risk={}",
+                        "  {dec} {:<6} {:<20} {:<8} age={:<5} {:<9} risk={}",
                         pkg.ecosystem,
                         pkg.name,
                         pkg.version_spec,
