@@ -1,0 +1,223 @@
+# pkgvouch
+
+Polyglot pre-install package integrity, cryptographic provenance, and slopsquatting firewall for `npm`, `PyPI`, `Cargo`, and `Go`.
+
+`pkgvouch` sits in front of package managers (`npm`, `pnpm`, `yarn`, `bun`, `npx`, `pip`, `uv`, `uvx`, `poetry`, `cargo`, `go`), AI coding agent hooks (`Claude Code`, `Cursor`, `Codex CLI`, `Antigravity`), MCP clients, and CI pull-request checks. Before any dependency is downloaded or executed, `pkgvouch` verifies package existence, publication age, cryptographic build provenance (npm SLSA DSSE, PyPI PEP 740, Go checksum database), OpenSSF `malicious-packages` advisories, BK-tree typosquatting, dependency confusion collisions, and in-memory install-script payloads.
+
+![pkgvouch live terminal session](docs/assets/terminal-session.svg)
+
+## Why pkgvouch exists
+
+Autonomous coding agents frequently invent plausible non-existent package names (slopsquatting), mistype popular libraries, invoke ephemeral runners (`npx`, `uvx`, `bunx`) that skip lockfiles, or edit manifests and run bare `npm install` / `uv sync`. Traditional vulnerability scanners run after installation, when `postinstall` or `setup.py` hooks have already executed.
+
+`pkgvouch` enforces a deterministic pre-install verification gate:
+
+- **Zero-eval shell parsing**: lexes POSIX and PowerShell compound chains, subshell wrappers (`bash -c`), ephemeral runners (`npx`, `uvx`, `uv run --with`, `bunx`), `-r requirements.txt`, and git-diffed manifest additions on bare installs. Fails closed on `curl | sh`, dynamic `$VAR` package names, `eval`, and malformed quotes.
+- **Offline SHA-256 verified corpus (29,751 records in 250 KB)**: ships an embedded, checksummed binary corpus compiled from live top-package feeds (6,000 PyPI, 6,000 npm, 1,500 Cargo, 121 Go), 16,020 OpenSSF `malicious-packages` (`MAL-*`) records, and 110 documented slopsquatting mappings, paired with a Damerau-Levenshtein BK-tree and SQLite WAL cache.
+- **Cryptographic provenance and graduated freshness**: blocks brand-new unprovenanced package names (`< 72h` in `balanced` mode) while allowing established packages shipping fresh releases and brand-new packages backed by verified npm SLSA DSSE, PyPI PEP 740, or Go `sumdb` attestations.
+- **Memory-only archive inspection**: inspects suspicious `.tgz`, `.tar.gz`, `.whl`, and `.zip` install hooks (`postinstall`, `setup.py`, `build.rs`, executable `.pth` files) strictly in memory with a 16 MiB decompressed zip-bomb cap and path-traversal rejection. Never writes archives to disk.
+- **Monorepo and private registry awareness**: resolves `pnpm-workspace.yaml`, `package.json`, `Cargo.toml`, `pyproject.toml`, and `go.work` local members without false positives, strips credentials from `.npmrc` and `pip.conf`, and flags Dependency Confusion collisions against public registries.
+- **Prompt-injection boundary**: untrusted registry descriptions, summaries, and READMEs are dropped at deserialization and never echoed into JSON findings or hook stderr.
+
+![pkgvouch architecture](docs/assets/architecture.svg)
+
+## Empirical Benchmarks
+
+Measured with the LTO-stripped native release binary (`5.49 MB`, `13.27 MB` peak RSS) across 45 adversarial/control cases, 5 fault-injection failure classes, and 60 cold OS spawns per latency path. See [docs/BENCHMARKS.md](docs/BENCHMARKS.md) and [benchmarks/latest-results.json](benchmarks/latest-results.json).
+
+![pkgvouch empirical benchmarks](docs/assets/benchmark-comparison.svg)
+
+| Metric | Measured Result | Notes |
+| --- | --- | --- |
+| Adversarial detection F1 | `100.0%` (`33/33`) | Slopsquat, BK-tree typosquat, OSSF `MAL-*`, tarballs, shell/diff bypass, dep confusion |
+| Benign control false positive rate | `0.0%` (`0/12`) | Top packages, SLSA/PEP 740 fresh releases, monorepo workspace, private scopes, non-install cmds |
+| Fail-closed fault injection (`--hook-mode`) | `100.0%` (`5/5`, exit `2`) | HTTP 500, corrupt JSON, timeout budget, connection refused, malformed stdin JSON |
+| Non-install passthrough latency (`git status`) | `4.5 ms` P50 / `5.2 ms` P95 | Lexer fast-path exits before loading corpus or TLS stack |
+| Offline corpus slopsquat block | `15.8 ms` P50 / `16.5 ms` P95 | Cold OS spawn + SHA-256 corpus verification |
+| Warm SQLite WAL cache allow | `35.4 ms` P50 / `36.2 ms` P95 | Includes BK-tree check + WAL read; zero network requests |
+| Live local mock SLSA DSSE verification | `37.6 ms` P50 / `38.3 ms` P95 | Cold cache + metadata + DSSE payload decoding |
+
+## Installation
+
+### From Source (Rust 1.80+)
+
+```bash
+cargo install --git https://github.com/apebrahimi/pkgvouch
+```
+
+### Prebuilt Static Binaries
+
+Download the platform binary and `checksums.txt` from [GitHub Releases](https://github.com/apebrahimi/pkgvouch/releases) (all release artifacts include GitHub SLSA Build Provenance attestations).
+
+### Thin Language Wrappers (after release)
+
+```bash
+npx pkgvouch --version
+uvx pkgvouch --version
+```
+
+## Quick Start
+
+Verify explicit package coordinates:
+
+```bash
+pkgvouch check pypi:requests npm:zod cargo:serde go:golang.org/x/sys
+```
+
+Wrap a native package manager so it executes only if verification succeeds:
+
+```bash
+pkgvouch wrap -- uv add httpx pydantic
+pkgvouch wrap -- npm install zod
+```
+
+Audit newly added dependencies in git-modified manifests or a full lockfile:
+
+```bash
+pkgvouch scan --manifests-diff
+pkgvouch scan --sarif > pkgvouch.sarif
+```
+
+Inspect active policy, workspace graph, corpus digest, and cache state:
+
+```bash
+pkgvouch doctor
+pkgvouch cache status
+pkgvouch cache sync
+```
+
+## Agent and CI Integrations
+
+### Claude Code (`PreToolUse` Hook)
+
+Add to `.claude/settings.json` (in `--hook-mode`, both policy violations and upstream/parse errors exit with code `2`, blocking tool execution):
+
+```json
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "pkgvouch exec-check --hook-mode"
+          }
+        ]
+      }
+    ]
+  }
+}
+```
+
+### Cursor (`beforeShellExecution` Hook)
+
+Add to `.cursor/hooks.json`:
+
+```json
+{
+  "version": 1,
+  "hooks": {
+    "beforeShellExecution": [
+      {
+        "command": "pkgvouch exec-check --hook-mode --format cursor"
+      }
+    ]
+  }
+}
+```
+
+### Codex CLI, Antigravity, and MCP Clients
+
+Register `pkgvouch` as a local `stdio` MCP server in `.mcp.json` or your agent MCP configuration:
+
+```json
+{
+  "mcpServers": {
+    "pkgvouch": {
+      "command": "pkgvouch",
+      "args": ["mcp"]
+    }
+  }
+}
+```
+
+Exposed MCP capabilities:
+- Tools: `vouch_packages`, `inspect_install_command`, `audit_lockfile`
+- Resources: `pkgvouch://policy/effective`, `pkgvouch://cache/status`
+- Prompt: `remediate_blocked_package`
+
+Agent Skill bundle: copy `skills/pkgvouch/` into your skills directory so Codex CLI, Claude Code, and Antigravity discover the pre-install workflow and remediation rules automatically.
+
+### GitHub Actions (PR Diff + SARIF Code Scanning)
+
+```yaml
+name: Dependency Vouch
+on:
+  pull_request:
+    paths:
+      - "**/package.json"
+      - "**/package-lock.json"
+      - "**/pnpm-lock.yaml"
+      - "**/pyproject.toml"
+      - "**/requirements*.txt"
+      - "**/uv.lock"
+      - "**/Cargo.toml"
+      - "**/Cargo.lock"
+      - "**/go.mod"
+
+jobs:
+  pkgvouch:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: apebrahimi/pkgvouch@v0.1.0
+        with:
+          policy: balanced
+          manifests-diff: "true"
+          upload-sarif: "true"
+```
+
+## Policy Configuration (`.pkgvouch.toml`)
+
+See [docs/POLICIES.md](docs/POLICIES.md) and [schemas/pkgvouch.schema.json](schemas/pkgvouch.schema.json).
+
+```toml
+mode = "balanced" # strict | balanced | audit
+min_package_age_hours = 72
+block_install_scripts = false
+require_provenance_for_new_packages = true
+inspect_archives = true
+timeout_ms = 2500
+private_scopes = ["@acme/"]
+
+[[allow]]
+ecosystem = "pypi"
+name = "internal-helper"
+reason = "Audited internal utility"
+expires_at = "2027-06-01T00:00:00Z"
+```
+
+## Documentation
+
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): pipeline design, binary corpus format, SQLite cache, and archive inspector limits
+- [docs/SECURITY-MODEL.md](docs/SECURITY-MODEL.md): threat model, fail-closed invariants, and prompt-injection defenses
+- [docs/POLICIES.md](docs/POLICIES.md): policy profiles, graduated freshness, and allowlist rules
+- [docs/BENCHMARKS.md](docs/BENCHMARKS.md): reproducible benchmark harness and latency analysis
+- [llms.txt](llms.txt) and [llms-full.txt](llms-full.txt): concise machine-readable indexes for documentation crawlers
+
+## Known Limitations
+
+- **Direct-only pre-install scope**: `pkgvouch check` and `exec-check` verify the explicit package coordinates and git-diffed manifest additions being requested; full transitive dependency graphs are audited via `pkgvouch scan` on resolved lockfiles (`package-lock.json`, `pnpm-lock.yaml`, `uv.lock`, `Cargo.lock`, `go.sum`).
+- **Static archive inspection**: memory-only scanning flags known dangerous primitives (`curl | sh`, `child_process`, `subprocess`, obfuscated `eval`/`b64decode`, `.pth` execution, credential paths), not arbitrary runtime logic hidden behind multi-stage native binaries or runtime imports.
+- **Registry reachability in online mode**: if an upstream registry or OSV is unreachable and the package is neither cached nor in the top-package corpus, `--hook-mode` intentionally fails closed (`exit 2`). Use `--offline` or `.pkgvouch.toml` allow rules in air-gapped environments.
+- **NPM attestation DSSE verification**: v0.1 verifies SLSA provenance predicate structure and repository metadata from the registry attestation bundle; full offline Sigstore Fulcio/Rekor root-of-trust certificate chain verification is tracked for v0.2.
+
+## License
+
+Apache License 2.0. See [LICENSE](LICENSE).

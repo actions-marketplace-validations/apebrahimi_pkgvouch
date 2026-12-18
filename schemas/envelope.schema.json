@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/apebrahimi/pkgvouch/schemas/envelope.schema.json",
+  "title": "pkgvouch Output Envelope",
+  "type": "object",
+  "required": ["tool", "version", "status", "summary"],
+  "properties": {
+    "tool": { "const": "pkgvouch" },
+    "version": { "type": "string" },
+    "status": { "type": "string", "enum": ["ok", "warn", "fail", "error"] },
+    "summary": { "type": "string" },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "severity", "title"],
+        "properties": {
+          "id": { "type": "string" },
+          "severity": { "type": "string", "enum": ["info", "warn", "high", "critical"] },
+          "title": { "type": "string" },
+          "location": { "type": "string" },
+          "remediation": { "type": "string" }
+        }
+      }
+    },
+    "packages": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["ecosystem", "name", "version_spec", "registry", "decision", "signals"],
+        "properties": {
+          "ecosystem": { "type": "string", "enum": ["npm", "pypi", "cargo", "go"] },
+          "name": { "type": "string" },
+          "version_spec": { "type": "string" },
+          "registry": { "type": "string" },
+          "decision": { "type": "string", "enum": ["allow", "warn", "block"] },
+          "signals": {
+            "type": "object",
+            "required": ["exists", "provenance_verified", "install_script_risk", "slopsquat_match", "known_malicious"],
+            "properties": {
+              "exists": { "type": "boolean" },
+              "age_hours": { "type": "integer", "minimum": 0 },
+              "provenance_verified": { "type": "boolean" },
+              "provenance_repo": { "type": "string" },
+              "install_script_risk": { "type": "string", "enum": ["none", "low", "high", "critical"] },
+              "slopsquat_match": { "type": "boolean" },
+              "typosquat_of": { "type": "string" },
+              "known_malicious": { "type": "boolean" },
+              "advisory_ids": { "type": "array", "items": { "type": "string" } },
+              "workspace_local": { "type": "boolean" },
+              "private_registry": { "type": "boolean" },
+              "dependency_confusion": { "type": "boolean" },
+              "cached": { "type": "boolean" }
+            }
+          }
+        }
+      }
+    }
+  }
+}

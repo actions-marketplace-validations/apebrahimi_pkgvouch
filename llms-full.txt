@@ -1,0 +1,39 @@
+# pkgvouch - Complete Technical Reference
+
+`pkgvouch` is a single static Rust binary (`Apache-2.0`) that verifies package coordinates before installation across `npm`, `PyPI`, `Cargo`, and `Go`.
+
+## CLI Reference
+
+```
+pkgvouch check <eco:pkg[@ver]>...        Verify explicit package targets
+pkgvouch exec-check [--hook-mode]        Parse shell command or PreToolUse hook JSON on stdin
+pkgvouch wrap -- <cmd...>                Verify targets before spawning native package manager
+pkgvouch scan [path] [--manifests-diff]  Audit lockfiles, manifests, or git-diffed additions
+pkgvouch cache <status|sync>             Inspect or refresh SHA-256 verified offline corpus
+pkgvouch doctor                          Inspect workspace graph, policy, corpus, and cache
+pkgvouch mcp                             Start newline-delimited JSON-RPC 2.0 stdio MCP server
+```
+
+Global flags: `--policy <strict|balanced|audit>`, `--hook-mode`, `--format <text|json|sarif|claude|cursor>`, `--json`, `--sarif`, `--quiet`, `--offline`, `--timeout-ms <ms>`, `--cwd <dir>`, `--cache-dir <dir>`.
+
+## Exit Codes
+
+- Normal CLI: `0` (`ok` or `warn`), `1` (`fail`), `2` (`error`).
+- `--hook-mode`: `0` (`ok` or `warn`), `2` (`fail` or `error`, fail-closed for Claude Code and Cursor hooks).
+
+## Detection Pipeline
+
+1. **Zero-Eval Shell Lexer**: Parses `npm`, `pnpm`, `yarn`, `bun`, `npx`, `pnpx`, `bunx`, `pip`, `uv`, `uvx`, `uv run --with`, `poetry`, `pipx`, `cargo`, `go`, `bash -c`, `-r requirements.txt`, and bare installs (`git show HEAD:<manifest>`). Fails closed on `curl|sh`, `$VAR`, `eval`, and unclosed quotes.
+2. **Workspace and Private Registries**: Auto-allows local monorepo members (`pnpm-workspace.yaml`, `package.json`, `Cargo.toml`, `pyproject.toml`, `go.work`), redacts `.npmrc`/`pip.conf` secrets, and blocks Dependency Confusion when a private scope collides with the public registry.
+3. **Embedded SHA-256 Corpus**: `data/corpus.bin` (`250 KB`, `29,751` records: `13,621` top packages, `16,020` OpenSSF `MAL-*` entries, `110` slopsquat mappings) with lazy Damerau-Levenshtein BK-trees and SQLite WAL cache.
+4. **Live Provenance and OSV**: Verifies npm SLSA DSSE attestations, PyPI PEP 740 attestations, Go `sum.golang.org`, and OSV `POST /v1/querybatch`.
+5. **Memory-Only Archive Inspection**: Inspects suspicious `.tgz`/`.whl` archives in memory (`8 MiB` compressed, `16 MiB` decompressed, `2048` entries, path-traversal guard).
+6. **Prompt-Injection Boundary**: Untrusted package descriptions, summaries, and READMEs are excluded from deserialization and output.
+
+## MCP Server (`pkgvouch mcp`)
+
+- `vouch_packages({ ecosystem, packages, policy?, offline? })`
+- `inspect_install_command({ command, policy?, offline? })`
+- `audit_lockfile({ path?, manifests_diff?, policy?, offline? })`
+- Resources: `pkgvouch://policy/effective`, `pkgvouch://cache/status`
+- Prompt: `remediate_blocked_package`

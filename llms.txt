@@ -1,0 +1,19 @@
+# pkgvouch
+
+> Polyglot pre-install package integrity, cryptographic provenance (npm SLSA, PyPI PEP 740, Go sumdb), and slopsquatting firewall for npm, PyPI, Cargo, and Go.
+
+## Docs
+
+- [README](https://github.com/apebrahimi/pkgvouch/blob/main/README.md): Overview, hook setup for Claude Code/Cursor/Codex/Antigravity, and quick start
+- [Architecture](https://github.com/apebrahimi/pkgvouch/blob/main/docs/ARCHITECTURE.md): Zero-eval shell lexer, SHA-256 binary corpus, SQLite WAL cache, memory-only archive scanner
+- [Security Model](https://github.com/apebrahimi/pkgvouch/blob/main/docs/SECURITY-MODEL.md): Threat scope, fail-closed exit code 2 invariant, prompt-injection boundary
+- [Policies](https://github.com/apebrahimi/pkgvouch/blob/main/docs/POLICIES.md): `.pkgvouch.toml` profiles (`strict`, `balanced`, `audit`) and time-bounded allowlists
+- [Benchmarks](https://github.com/apebrahimi/pkgvouch/blob/main/docs/BENCHMARKS.md): Reproducible 45-case precision/recall matrix, fault injection, and cold spawn latency
+
+## Machine-Readable Artifacts
+
+- [MCP Server Manifest](https://github.com/apebrahimi/pkgvouch/blob/main/server.json): stdio MCP server definition (`pkgvouch mcp`)
+- [Agent Skill](https://github.com/apebrahimi/pkgvouch/blob/main/skills/pkgvouch/SKILL.md): Pre-install verification workflow and remediation rules
+- [Policy Schema](https://github.com/apebrahimi/pkgvouch/blob/main/schemas/pkgvouch.schema.json): JSON Schema for `.pkgvouch.toml`
+- [Envelope Schema](https://github.com/apebrahimi/pkgvouch/blob/main/schemas/envelope.schema.json): JSON Schema for CLI and MCP JSON output
+- [GitHub Action](https://github.com/apebrahimi/pkgvouch/blob/main/action.yml): PR manifest-diff and SARIF 2.1.0 composite action
