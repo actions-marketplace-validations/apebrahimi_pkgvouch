@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 440" width="100%" role="img" aria-label="pkgvouch architecture pipeline">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#58a6ff"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="760" height="440" rx="10" fill="#0d1117" stroke="#30363d" stroke-width="1"/>
+  <text x="24" y="32" fill="#f0f6fc" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="15.5" font-weight="700">pkgvouch Pre-Install Verification Pipeline</text>
+  <text x="24" y="50" fill="#8b949e" font-family="ui-monospace, Menlo, monospace" font-size="11">Zero-eval shell parsing, offline SHA-256 corpus, live provenance, and memory-only archive inspection</text>
+
+  <!-- Layer 1: Entrypoints -->
+  <rect x="24" y="68" width="166" height="48" rx="6" fill="#161b22" stroke="#58a6ff" stroke-width="1"/>
+  <text x="107" y="88" text-anchor="middle" fill="#f0f6fc" font-family="-apple-system, Segoe UI, sans-serif" font-size="11.5" font-weight="600">Agent PreToolUse Hook</text>
+  <text x="107" y="105" text-anchor="middle" fill="#8b949e" font-family="ui-monospace, Menlo, monospace" font-size="10">Claude Code / Cursor</text>
+
+  <rect x="206" y="68" width="166" height="48" rx="6" fill="#161b22" stroke="#58a6ff" stroke-width="1"/>
+  <text x="289" y="88" text-anchor="middle" fill="#f0f6fc" font-family="-apple-system, Segoe UI, sans-serif" font-size="11.5" font-weight="600">CLI / pkgvouch wrap</text>
+  <text x="289" y="105" text-anchor="middle" fill="#8b949e" font-family="ui-monospace, Menlo, monospace" font-size="10">check | scan | wrap</text>
+
+  <rect x="388" y="68" width="166" height="48" rx="6" fill="#161b22" stroke="#58a6ff" stroke-width="1"/>
+  <text x="471" y="88" text-anchor="middle" fill="#f0f6fc" font-family="-apple-system, Segoe UI, sans-serif" font-size="11.5" font-weight="600">MCP stdio Server</text>
+  <text x="471" y="105" text-anchor="middle" fill="#8b949e" font-family="ui-monospace, Menlo, monospace" font-size="10">Codex / Antigravity</text>
+
+  <rect x="570" y="68" width="166" height="48" rx="6" fill="#161b22" stroke="#58a6ff" stroke-width="1"/>
+  <text x="653" y="88" text-anchor="middle" fill="#f0f6fc" font-family="-apple-system, Segoe UI, sans-serif" font-size="11.5" font-weight="600">GitHub Action</text>
+  <text x="653" y="105" text-anchor="middle" fill="#8b949e" font-family="ui-monospace, Menlo, monospace" font-size="10">PR diff + SARIF 2.1.0</text>
+
+  <line x1="107" y1="116" x2="107" y2="140" stroke="#58a6ff" stroke-width="1.3" marker-end="url(#arrow)"/>
+  <line x1="289" y1="116" x2="289" y2="140" stroke="#58a6ff" stroke-width="1.3" marker-end="url(#arrow)"/>
+  <line x1="471" y1="116" x2="471" y2="140" stroke="#58a6ff" stroke-width="1.3" marker-end="url(#arrow)"/>
+  <line x1="653" y1="116" x2="653" y2="140" stroke="#58a6ff" stroke-width="1.3" marker-end="url(#arrow)"/>
+
+  <!-- Layer 2: Parser & Workspace -->
+  <rect x="24" y="144" width="348" height="62" rx="6" fill="#161b22" stroke="#30363d" stroke-width="1"/>
+  <text x="36" y="165" fill="#79c0ff" font-family="-apple-system, Segoe UI, sans-serif" font-size="11.5" font-weight="600">1. Zero-Eval Shell Lexer &amp; Manifest Diff</text>
+  <text x="36" y="182" fill="#c9d1d9" font-family="ui-monospace, Menlo, monospace" font-size="9.5">npm/pnpm/yarn/bun/npx | pip/uv/uvx | cargo | go</text>
+  <text x="36" y="197" fill="#8b949e" font-family="ui-monospace, Menlo, monospace" font-size="9.5">Blocks curl|sh, $VAR, eval; git-diff bare installs</text>
+
+  <rect x="388" y="144" width="348" height="62" rx="6" fill="#161b22" stroke="#30363d" stroke-width="1"/>
+  <text x="400" y="165" fill="#79c0ff" font-family="-apple-system, Segoe UI, sans-serif" font-size="11.5" font-weight="600">2. Workspace Graph &amp; Private Registry Router</text>
+  <text x="400" y="182" fill="#c9d1d9" font-family="ui-monospace, Menlo, monospace" font-size="9.5">pnpm / Cargo / uv / go.work local member bypass</text>
+  <text x="400" y="197" fill="#8b949e" font-family="ui-monospace, Menlo, monospace" font-size="9.5">.npmrc/pip.conf token redaction + Dep Confusion</text>
+
+  <line x1="372" y1="175" x2="384" y2="175" stroke="#58a6ff" stroke-width="1.3" marker-end="url(#arrow)"/>
+  <line x1="198" y1="206" x2="198" y2="230" stroke="#58a6ff" stroke-width="1.3" marker-end="url(#arrow)"/>
+  <line x1="562" y1="206" x2="562" y2="230" stroke="#58a6ff" stroke-width="1.3" marker-end="url(#arrow)"/>
+
+  <!-- Layer 3: Fast Offline Corpus & Live Verification -->
+  <rect x="24" y="234" width="348" height="74" rx="6" fill="#161b22" stroke="#238636" stroke-width="1"/>
+  <text x="36" y="255" fill="#3fb950" font-family="-apple-system, Segoe UI, sans-serif" font-size="11.5" font-weight="600">3. Offline SHA-256 Corpus &amp; SQLite WAL Cache</text>
+  <text x="36" y="272" fill="#c9d1d9" font-family="ui-monospace, Menlo, monospace" font-size="9.5">29,751 records (250.0 KB): Top pkgs + OSSF MAL-*</text>
+  <text x="36" y="287" fill="#c9d1d9" font-family="ui-monospace, Menlo, monospace" font-size="9.5">BK-tree Damerau-Levenshtein + Slopsquat list</text>
+  <text x="36" y="301" fill="#8b949e" font-family="ui-monospace, Menlo, monospace" font-size="9.5">Tiered TTL cache (24h mature / 15m new, 0600)</text>
+
+  <rect x="388" y="234" width="348" height="74" rx="6" fill="#161b22" stroke="#8957e5" stroke-width="1"/>
+  <text x="400" y="255" fill="#bc8cff" font-family="-apple-system, Segoe UI, sans-serif" font-size="11.5" font-weight="600">4. Live Registries, Provenance &amp; Sandbox</text>
+  <text x="400" y="272" fill="#c9d1d9" font-family="ui-monospace, Menlo, monospace" font-size="9.5">npm SLSA DSSE | PyPI PEP 740 | crates | Go sumdb</text>
+  <text x="400" y="287" fill="#c9d1d9" font-family="ui-monospace, Menlo, monospace" font-size="9.5">Live OSV querybatch + bounded 2500 ms timeout</text>
+  <text x="400" y="301" fill="#8b949e" font-family="ui-monospace, Menlo, monospace" font-size="9.5">In-memory .tgz/.whl scan (16 MiB cap, 0 disk I/O)</text>
+
+  <line x1="198" y1="308" x2="198" y2="334" stroke="#58a6ff" stroke-width="1.3" marker-end="url(#arrow)"/>
+  <line x1="562" y1="308" x2="562" y2="334" stroke="#58a6ff" stroke-width="1.3" marker-end="url(#arrow)"/>
+
+  <!-- Layer 4: Policy & Sanitized Output -->
+  <rect x="24" y="338" width="712" height="82" rx="6" fill="#161b22" stroke="#d29922" stroke-width="1"/>
+  <text x="38" y="360" fill="#e3b341" font-family="-apple-system, Segoe UI, sans-serif" font-size="12.5" font-weight="600">5. Graduated Policy Engine &amp; Prompt-Injection Boundary</text>
+  <text x="38" y="378" fill="#c9d1d9" font-family="ui-monospace, Menlo, monospace" font-size="10.5">Profiles: strict (7d, block scripts) | balanced (72h, SLSA/PEP 740 override) | audit (warn only)</text>
+  <text x="38" y="394" fill="#c9d1d9" font-family="ui-monospace, Menlo, monospace" font-size="10.5">Untrusted descriptions/READMEs dropped at deserialization; strict identifier sanitization</text>
+  <text x="38" y="410" fill="#ff7b72" font-family="ui-monospace, Menlo, monospace" font-size="10.5">Fail-closed: --hook-mode exits 2 on Fail or Error (network/5xx/timeout/parse) | JSON | SARIF 2.1.0</text>
+</svg>

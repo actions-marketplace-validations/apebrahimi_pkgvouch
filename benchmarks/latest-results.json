@@ -1,0 +1,108 @@
+{
+  "tool": "pkgvouch",
+  "version": "0.1.0",
+  "timestamp_utc": "2026-12-18T21:14:28Z",
+  "environment": {
+    "os": "darwin",
+    "arch": "arm64"
+  },
+  "footprint": {
+    "release_binary_mb": 5.49,
+    "corpus_bin_kb": 250.0,
+    "peak_rss_mb": 13.27,
+    "corpus_top_total": 13621,
+    "corpus_mal_total": 16020,
+    "corpus_slop_total": 110,
+    "corpus_sha256_prefix": "31be7e9d4933f7d3"
+  },
+  "detection_matrix": {
+    "total_cases": 45,
+    "malicious_cases": 33,
+    "benign_cases": 12,
+    "tp": 33,
+    "fp": 0,
+    "tn": 12,
+    "fn": 0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "false_positive_rate": 0.0,
+    "by_category": {
+      "slopsquat_watchlist": {
+        "total": 10,
+        "passed": 10
+      },
+      "typosquat_bktree": {
+        "total": 7,
+        "passed": 7
+      },
+      "malware_and_install_hooks": {
+        "total": 6,
+        "passed": 6
+      },
+      "shell_and_bypass_evasion": {
+        "total": 7,
+        "passed": 7
+      },
+      "freshness_and_404": {
+        "total": 3,
+        "passed": 3
+      },
+      "benign_control": {
+        "total": 12,
+        "passed": 12
+      }
+    }
+  },
+  "fault_injection": {
+    "total": 5,
+    "fail_closed_count": 5,
+    "fail_closed_rate": 1.0,
+    "cases": {
+      "http_500": {
+        "exit_code": 2,
+        "fail_closed": true
+      },
+      "corrupt_json": {
+        "exit_code": 2,
+        "fail_closed": true
+      },
+      "timeout_budget": {
+        "exit_code": 2,
+        "fail_closed": true
+      },
+      "connection_refused": {
+        "exit_code": 2,
+        "fail_closed": true
+      },
+      "malformed_hook_stdin": {
+        "exit_code": 2,
+        "fail_closed": true
+      }
+    }
+  },
+  "latency_ms": {
+    "iterations": 60,
+    "hook_budget_ms": 250.0,
+    "non_install_passthrough": {
+      "p50": 4.54,
+      "p95": 5.24,
+      "mean": 4.59
+    },
+    "offline_slopsquat_block": {
+      "p50": 15.77,
+      "p95": 16.46,
+      "mean": 15.85
+    },
+    "warm_sqlite_cache_allow": {
+      "p50": 35.42,
+      "p95": 36.22,
+      "mean": 35.49
+    },
+    "live_mock_slsa_verify": {
+      "p50": 37.61,
+      "p95": 38.32,
+      "mean": 37.61
+    }
+  }
+}

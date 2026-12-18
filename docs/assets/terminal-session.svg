@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 499" width="100%" role="img" aria-label="pkgvouch live terminal session">
+  <defs>
+    <linearGradient id="termBg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0d1117"/>
+      <stop offset="100%" stop-color="#111722"/>
+    </linearGradient>
+  </defs>
+  <rect x="0" y="0" width="760" height="499" rx="10" fill="url(#termBg)" stroke="#30363d" stroke-width="1"/>
+  <rect x="0" y="0" width="760" height="36" rx="10" fill="#161b22"/>
+  <rect x="0" y="24" width="760" height="12" fill="#161b22"/>
+  <line x1="0" y1="36" x2="760" y2="36" stroke="#30363d" stroke-width="1"/>
+  <circle cx="20" cy="18" r="5.5" fill="#ff5f56"/>
+  <circle cx="38" cy="18" r="5.5" fill="#ffbd2e"/>
+  <circle cx="56" cy="18" r="5.5" fill="#27c93f"/>
+  <text x="380" y="22" text-anchor="middle" fill="#8b949e" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5">pkgvouch v0.1.0  |  live CLI and hook capture</text>
+  <text x="20" y="56" fill="#7ee787" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" xml:space="preserve">$ pkgvouch doctor</text>
+  <text x="20" y="73" fill="#c9d1d9" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" xml:space="preserve">pkgvouch 0.1.0 doctor</text>
+  <text x="20" y="90" fill="#c9d1d9" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" xml:space="preserve">  workspace : /workspace/acme-app</text>
+  <text x="20" y="107" fill="#c9d1d9" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" xml:space="preserve">  members   : npm=1 pypi=0 cargo=0 go=0</text>
+  <text x="20" y="124" fill="#c9d1d9" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" xml:space="preserve">  policy    : mode=balanced min_age=72h offline=false timeout=2500ms</text>
+  <text x="20" y="141" fill="#c9d1d9" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" xml:space="preserve">  corpus    : embedded (built 2026-12-18T21:01:02Z, sha256 31be7e9d4933f7d3...,</text>
+  <text x="20" y="158" fill="#c9d1d9" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" xml:space="preserve">  top=13621, mal=16020, slop=110)</text>
+  <text x="20" y="175" fill="#c9d1d9" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" xml:space="preserve">  cache     : ~/.cache/pkgvouch/cache.db (0 cached entries)</text>
+  <text x="20" y="209" fill="#7ee787" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" xml:space="preserve">$ pkgvouch exec-check --hook-mode --offline --cmd &quot;pip install requests huggingface-cli reqeusts&quot;</text>
+  <text x="20" y="226" fill="#ff7b72" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" xml:space="preserve">BLOCKED [pkgvouch]: Blocked 2 of 3 package(s) (2 finding(s), policy=balanced).</text>
+  <text x="20" y="243" fill="#ffa657" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" xml:space="preserve">- [SLOPSQUAT_WATCHLIST] Known LLM-hallucinated slopsquat package</text>
+  <text x="20" y="260" fill="#ffa657" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" xml:space="preserve">  &#x27;huggingface-cli&#x27; (intended: huggingface-hub): Replace &#x27;huggingface-cli&#x27; with</text>
+  <text x="20" y="277" fill="#ffa657" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" xml:space="preserve">  the canonical package &#x27;huggingface-hub&#x27;.</text>
+  <text x="20" y="294" fill="#ffa657" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" xml:space="preserve">- [TYPOSQUAT_SUSPECT] Suspected typosquat &#x27;reqeusts&#x27; (edit distance 1 from</text>
+  <text x="20" y="311" fill="#ffa657" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" xml:space="preserve">  popular package &#x27;requests&#x27;): Verify spelling. Did you mean &#x27;requests&#x27;? Add a</text>
+  <text x="20" y="328" fill="#ffa657" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" xml:space="preserve">  temporary allow rule in .pkgvouch.toml if intentional.</text>
+  <text x="20" y="345" fill="#ff7b72" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" xml:space="preserve">[exit 2: fail-closed hook block]</text>
+  <text x="20" y="379" fill="#7ee787" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" xml:space="preserve">$ pkgvouch check --offline pypi:requests npm:semver cargo:serde</text>
+  <text x="20" y="396" fill="#79c0ff" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" xml:space="preserve">[pkgvouch] Vouched 3 package(s) with 0 policy violations (policy=balanced).</text>
+  <text x="20" y="413" fill="#a5d6ff" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" xml:space="preserve">  ALLOW pypi   requests             *        age=-     prov:none risk=none</text>
+  <text x="20" y="430" fill="#a5d6ff" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" xml:space="preserve">  ALLOW npm    semver               *        age=-     prov:none risk=none</text>
+  <text x="20" y="447" fill="#a5d6ff" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" xml:space="preserve">  ALLOW cargo  serde                *        age=-     prov:none risk=none</text>
+  <text x="20" y="464" fill="#7ee787" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" xml:space="preserve">[exit 0: vouched]</text>
+</svg>
