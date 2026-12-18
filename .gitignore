@@ -1,0 +1,28 @@
+# Rust build and cargo outputs
+/target/
+/dist/
+/bin/
+pkgvouch
+pkgvouch.exe
+
+# Local cache and test databases
+*.db
+*.db-wal
+*.db-shm
+.pkgvouch-cache/
+
+# Packaging build outputs
+packaging/npm/node_modules/
+packaging/npm/*.tgz
+packaging/pypi/build/
+packaging/pypi/dist/
+packaging/pypi/*.egg-info/
+__pycache__/
+
+# OS and editor artifacts
+.DS_Store
+Thumbs.db
+*.swp
+*~
+.idea/
+.vscode/settings.json
