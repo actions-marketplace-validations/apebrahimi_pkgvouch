@@ -1,3 +1,4 @@
+pub mod archive;
 pub mod corpus;
 pub mod output;
 pub mod parser;
