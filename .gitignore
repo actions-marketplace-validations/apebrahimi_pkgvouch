@@ -2,8 +2,8 @@
 /target/
 /dist/
 /bin/
-pkgvouch
-pkgvouch.exe
+/pkgvouch
+/pkgvouch.exe
 
 # Local cache and test databases
 *.db
