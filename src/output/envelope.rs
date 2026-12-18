@@ -153,7 +153,10 @@ pub fn sanitize_identifier(raw: &str) -> String {
     raw.chars()
         .filter(|c| {
             c.is_ascii_alphanumeric()
-                || matches!(c, '.' | '_' | '-' | '/' | '@' | ':' | '+' | '[' | ']')
+                || matches!(
+                    c,
+                    '.' | '_' | '-' | '/' | '@' | ':' | '+' | '[' | ']' | '*' | '^' | '~' | '='
+                )
         })
         .take(128)
         .collect()
