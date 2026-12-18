@@ -7,7 +7,6 @@ license = "Apache-2.0"
 authors = ["apebrahimi"]
 description = "Polyglot pre-install package integrity, cryptographic provenance, and slopsquatting firewall."
 repository = "https://github.com/apebrahimi/pkgvouch"
-homepage = "https://github.com/apebrahimi/pkgvouch"
 keywords = ["security", "supply-chain", "slopsquatting", "mcp", "cli"]
 categories = ["command-line-utilities", "development-tools"]
 
