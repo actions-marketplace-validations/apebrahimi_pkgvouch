@@ -1,0 +1,42 @@
+name: Weekly Corpus Sync
+
+on:
+  schedule:
+    - cron: "0 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Rebuild offline corpus from upstream feeds
+        run: python3 scripts/build_corpus.py --out data/corpus.bin
+      - name: Verify embedded corpus passes Rust tests
+        run: cargo test --lib corpus::
+      - name: Open pull request if corpus changed
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if git diff --quiet data/corpus.bin data/corpus.bin.sha256; then
+            echo "No corpus changes detected."
+            exit 0
+          fi
+          BRANCH="chore/corpus-sync-$(date -u +%Y%m%d)"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$BRANCH"
+          git add data/corpus.bin data/corpus.bin.sha256
+          git commit -m "chore(corpus): refresh top-package and OpenSSF MAL-* snapshot"
+          git push origin "$BRANCH"
+          gh pr create \
+            --title "chore(corpus): weekly top-package and OpenSSF MAL-* refresh" \
+            --body "Automated weekly rebuild of \`data/corpus.bin\` and \`data/corpus.bin.sha256\` verified with \`cargo test --lib corpus::\`."

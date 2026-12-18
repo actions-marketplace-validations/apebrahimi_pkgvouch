@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+message: "If you cite pkgvouch in research or benchmarks, please cite it as below."
+title: "pkgvouch: Polyglot Pre-Install Package Integrity and Slopsquatting Firewall"
+type: software
+version: "0.1.0"
+date-released: "2026-12-18"
+license: "Apache-2.0"
+repository-code: "https://github.com/apebrahimi/pkgvouch"
+authors:
+  - alias: "apebrahimi"
+    website: "https://github.com/apebrahimi"
+keywords:
+  - supply-chain-security
+  - slopsquatting
+  - typosquatting
+  - provenance
+  - slsa
+  - mcp

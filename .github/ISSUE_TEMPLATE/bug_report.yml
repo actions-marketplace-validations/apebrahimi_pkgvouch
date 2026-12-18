@@ -1,0 +1,24 @@
+name: Bug Report
+description: Report a crash, parser error, or unexpected exit code.
+labels: ["bug"]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: pkgvouch version and OS
+      placeholder: "pkgvouch 0.1.0 on darwin/arm64"
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Reproduction command
+      placeholder: "pkgvouch exec-check --hook-mode --cmd '...'"
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected vs actual behavior
+    validations:
+      required: true

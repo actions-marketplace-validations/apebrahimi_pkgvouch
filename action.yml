@@ -1,0 +1,121 @@
+name: "pkgvouch Dependency Integrity & Slopsquatting Firewall"
+description: "Verify added dependencies and lockfiles against SLSA/PEP 740 provenance, OpenSSF malware advisories, typosquatting, and slopsquatting before install."
+author: "apebrahimi"
+branding:
+  icon: "shield"
+  color: "green"
+
+inputs:
+  version:
+    description: "pkgvouch release version (e.g. v0.1.0)"
+    required: false
+    default: "v0.1.0"
+  policy:
+    description: "Policy profile: strict, balanced, or audit"
+    required: false
+    default: "balanced"
+  path:
+    description: "Directory or lockfile/manifest path to scan"
+    required: false
+    default: "."
+  manifests-diff:
+    description: "Only scan dependencies newly added relative to git HEAD (true/false)"
+    required: false
+    default: "true"
+  offline:
+    description: "Verify strictly against embedded corpus and cache (true/false)"
+    required: false
+    default: "false"
+  sarif-file:
+    description: "Output SARIF 2.1.0 report file path"
+    required: false
+    default: "pkgvouch.sarif"
+  upload-sarif:
+    description: "Upload SARIF report to GitHub Code Scanning (true/false)"
+    required: false
+    default: "false"
+
+outputs:
+  sarif-file:
+    description: "Path to generated SARIF 2.1.0 report"
+    value: ${{ inputs.sarif-file }}
+  exit-code:
+    description: "Exit code returned by pkgvouch"
+    value: ${{ steps.run-pkgvouch.outputs.exit_code }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Download and verify pkgvouch binary
+      shell: bash
+      env:
+        PKGVOUCH_VERSION: ${{ inputs.version }}
+      run: |
+        set -euo pipefail
+        OS_NAME="$(uname -s | tr '[:upper:]' '[:lower:]')"
+        ARCH_RAW="$(uname -m)"
+        case "$ARCH_RAW" in
+          x86_64|amd64) ARCH_NAME="amd64" ;;
+          arm64|aarch64) ARCH_NAME="arm64" ;;
+          *) echo "Unsupported architecture: $ARCH_RAW" >&2; exit 2 ;;
+        esac
+        ASSET="pkgvouch-${OS_NAME}-${ARCH_NAME}"
+        BASE_URL="https://github.com/apebrahimi/pkgvouch/releases/download/${PKGVOUCH_VERSION}"
+        TMP_DIR="$(mktemp -d)"
+        curl -fsSL "${BASE_URL}/checksums.txt" -o "${TMP_DIR}/checksums.txt"
+        curl -fsSL "${BASE_URL}/${ASSET}" -o "${TMP_DIR}/${ASSET}"
+        EXPECTED_SHA="$(awk -v f="${ASSET}" '$2 == f { print $1 }' "${TMP_DIR}/checksums.txt")"
+        if [ -z "$EXPECTED_SHA" ]; then
+          echo "Checksum entry missing for ${ASSET}" >&2
+          exit 2
+        fi
+        if command -v sha256sum >/dev/null 2>&1; then
+          ACTUAL_SHA="$(sha256sum "${TMP_DIR}/${ASSET}" | awk '{ print $1 }')"
+        else
+          ACTUAL_SHA="$(shasum -a 256 "${TMP_DIR}/${ASSET}" | awk '{ print $1 }')"
+        fi
+        if [ "$ACTUAL_SHA" != "$EXPECTED_SHA" ]; then
+          echo "SHA-256 mismatch for ${ASSET}: expected ${EXPECTED_SHA}, got ${ACTUAL_SHA}" >&2
+          exit 2
+        fi
+        chmod +x "${TMP_DIR}/${ASSET}"
+        echo "PKGVOUCH_BIN=${TMP_DIR}/${ASSET}" >> "$GITHUB_ENV"
+
+    - name: Run pkgvouch scan
+      id: run-pkgvouch
+      shell: bash
+      env:
+        INPUT_POLICY: ${{ inputs.policy }}
+        INPUT_PATH: ${{ inputs.path }}
+        INPUT_DIFF: ${{ inputs.manifests-diff }}
+        INPUT_OFFLINE: ${{ inputs.offline }}
+        INPUT_SARIF: ${{ inputs.sarif-file }}
+      run: |
+        set -euo pipefail
+        ARGS=(scan "$INPUT_PATH" --policy "$INPUT_POLICY" --sarif)
+        if [ "$INPUT_DIFF" = "true" ]; then
+          ARGS+=(--manifests-diff)
+        fi
+        if [ "$INPUT_OFFLINE" = "true" ]; then
+          ARGS+=(--offline)
+        fi
+        set +e
+        "$PKGVOUCH_BIN" "${ARGS[@]}" > "$INPUT_SARIF"
+        RC=$?
+        set -e
+        echo "exit_code=${RC}" >> "$GITHUB_OUTPUT"
+        {
+          echo "### pkgvouch Supply-Chain Check"
+          echo "- Policy: \`${INPUT_POLICY}\`"
+          echo "- Target: \`${INPUT_PATH}\` (manifests-diff=\`${INPUT_DIFF}\`)"
+          echo "- Exit code: \`${RC}\`"
+          echo "- SARIF report: \`${INPUT_SARIF}\`"
+        } >> "$GITHUB_STEP_SUMMARY"
+        exit "$RC"
+
+    - name: Upload SARIF to GitHub Code Scanning
+      if: always() && inputs.upload-sarif == 'true' && hashFiles(inputs.sarif-file) != ''
+      uses: github/codeql-action/upload-sarif@v3
+      with:
+        sarif_file: ${{ inputs.sarif-file }}
+        category: pkgvouch

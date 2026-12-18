@@ -1,0 +1,24 @@
+name: False Positive Report
+description: Report a legitimate package or workspace command blocked unexpectedly.
+labels: ["false-positive"]
+body:
+  - type: dropdown
+    id: ecosystem
+    attributes:
+      label: Ecosystem
+      options: ["npm", "pypi", "cargo", "go"]
+    validations:
+      required: true
+  - type: input
+    id: package
+    attributes:
+      label: Package name and version
+      placeholder: "example-pkg@1.2.3"
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Output of pkgvouch check --json
+    validations:
+      required: true

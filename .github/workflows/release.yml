@@ -1,0 +1,87 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+  id-token: write
+  attestations: write
+
+jobs:
+  build:
+    name: build-${{ matrix.asset }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+            asset: pkgvouch-linux-amd64
+            bin: pkgvouch
+          - os: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-gnu
+            asset: pkgvouch-linux-arm64
+            bin: pkgvouch
+          - os: macos-latest
+            target: aarch64-apple-darwin
+            asset: pkgvouch-darwin-arm64
+            bin: pkgvouch
+          - os: macos-latest
+            target: x86_64-apple-darwin
+            asset: pkgvouch-darwin-amd64
+            bin: pkgvouch
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+            asset: pkgvouch-windows-amd64.exe
+            bin: pkgvouch.exe
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - name: Build release binary
+        run: cargo build --release --target ${{ matrix.target }}
+      - name: Stage artifact
+        shell: bash
+        run: |
+          mkdir -p dist
+          cp "target/${{ matrix.target }}/release/${{ matrix.bin }}" "dist/${{ matrix.asset }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.asset }}
+          path: dist/${{ matrix.asset }}
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Include offline corpus and checksums
+        run: |
+          cp data/corpus.bin dist/corpus.bin
+          cp data/corpus.bin.sha256 dist/corpus.bin.sha256
+          cd dist
+          sha256sum pkgvouch-* corpus.bin > checksums.txt
+          cat checksums.txt
+      - name: Attest SLSA Build Provenance
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: |
+            dist/pkgvouch-*
+            dist/corpus.bin
+            dist/checksums.txt
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" dist/* \
+            --title "pkgvouch ${GITHUB_REF_NAME}" \
+            --generate-notes
