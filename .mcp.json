@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "pkgvouch": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "pkgvouch",
+        "mcp"
+      ]
+    }
+  }
+}

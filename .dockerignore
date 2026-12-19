@@ -1,0 +1,9 @@
+.git
+.github
+.DS_Store
+target
+benchmarks
+docs/assets
+packaging
+tests
+*.log

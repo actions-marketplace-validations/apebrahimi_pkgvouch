@@ -786,7 +786,31 @@ fn mcp_stdio_server_serves_tools_resources_and_prompts() {
 
     assert_eq!(lines.len(), 5);
     assert_eq!(lines[0]["result"]["serverInfo"]["name"], "pkgvouch");
-    assert_eq!(lines[1]["result"]["tools"].as_array().unwrap().len(), 3);
+    assert_eq!(lines[0]["result"]["protocolVersion"], "2025-06-18");
+    assert!(lines[0]["result"]["instructions"].as_str().is_some());
+
+    let tools = lines[1]["result"]["tools"].as_array().unwrap();
+    assert_eq!(tools.len(), 3);
+    for tool in tools {
+        assert_eq!(tool["annotations"]["readOnlyHint"], true);
+        assert_eq!(tool["annotations"]["destructiveHint"], false);
+        assert_eq!(tool["inputSchema"]["additionalProperties"], false);
+        assert!(tool["outputSchema"]["properties"]["status"].is_object());
+        let props = tool["inputSchema"]["properties"].as_object().unwrap();
+        for (prop_name, prop_schema) in props {
+            assert!(
+                prop_schema
+                    .get("description")
+                    .and_then(Value::as_str)
+                    .map(|s| !s.trim().is_empty())
+                    .unwrap_or(false),
+                "tool {} property {} missing description",
+                tool["name"],
+                prop_name
+            );
+        }
+    }
+
     assert_eq!(lines[2]["result"]["isError"], true);
     assert_eq!(
         lines[2]["result"]["structuredContent"]["findings"][0]["id"],
@@ -800,6 +824,168 @@ fn mcp_stdio_server_serves_tools_resources_and_prompts() {
         .as_str()
         .unwrap()
         .contains("huggingface-cli"));
+
+    let _ = fs::remove_dir_all(&ws);
+    let _ = fs::remove_dir_all(&cache);
+}
+
+#[test]
+fn antigravity_and_portable_pretooluse_hooks_fail_closed_with_exit_0_json() {
+    let ws = unique_temp_dir("agy");
+    let cache = unique_temp_dir("agy-cache");
+
+    // 1. Native Antigravity PreToolUse shape: toolCall.args.CommandLine (blocked -> exit 0 + deny JSON)
+    let mut c1 = Command::new(bin_path())
+        .args(["exec-check", "--hook-mode", "--format", "antigravity"])
+        .arg("--cache-dir")
+        .arg(&cache)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let payload1 = json!({
+        "toolCall": {
+            "id": "toolu_01",
+            "name": "run_command",
+            "args": { "CommandLine": "pip install huggingface-cli", "WaitMsBeforeAsync": 5000 }
+        },
+        "hookEventName": "PreToolUse",
+        "cwd": ws.display().to_string()
+    });
+    c1.stdin
+        .take()
+        .unwrap()
+        .write_all(payload1.to_string().as_bytes())
+        .unwrap();
+    let o1 = c1.wait_with_output().unwrap();
+    assert_eq!(o1.status.code(), Some(0));
+    let v1: Value = serde_json::from_slice(&o1.stdout).unwrap();
+    assert_eq!(v1["decision"], "deny");
+    assert!(v1["reason"]
+        .as_str()
+        .unwrap()
+        .contains("SLOPSQUAT_WATCHLIST"));
+
+    // 2. Native Antigravity PreToolUse non-install fast path -> exit 0 + allow JSON
+    let mut c2 = Command::new(bin_path())
+        .args(["exec-check", "--hook-mode", "--format", "antigravity"])
+        .arg("--cache-dir")
+        .arg(&cache)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let payload2 = json!({
+        "toolCall": {
+            "id": "toolu_02",
+            "name": "run_command",
+            "args": { "CommandLine": "git status" }
+        },
+        "cwd": ws.display().to_string()
+    });
+    c2.stdin
+        .take()
+        .unwrap()
+        .write_all(payload2.to_string().as_bytes())
+        .unwrap();
+    let o2 = c2.wait_with_output().unwrap();
+    assert_eq!(o2.status.code(), Some(0));
+    let v2: Value = serde_json::from_slice(&o2.stdout).unwrap();
+    assert_eq!(v2["decision"], "allow");
+
+    // 3. Agent Plugins 1.1.0 portable PreToolUse shape: tool_input.CommandLine + cwd propagation
+    fs::write(
+        ws.join("package.json"),
+        r#"{"name":"app","dependencies":{"semver":"^7.0.0"}}"#,
+    )
+    .unwrap();
+    Command::new("git")
+        .args(["init", "-q"])
+        .current_dir(&ws)
+        .status()
+        .unwrap();
+    Command::new("git")
+        .args(["config", "user.email", "test@example.com"])
+        .current_dir(&ws)
+        .status()
+        .unwrap();
+    Command::new("git")
+        .args(["config", "user.name", "test"])
+        .current_dir(&ws)
+        .status()
+        .unwrap();
+    Command::new("git")
+        .args(["add", "."])
+        .current_dir(&ws)
+        .status()
+        .unwrap();
+    Command::new("git")
+        .args(["commit", "-q", "-m", "init"])
+        .current_dir(&ws)
+        .status()
+        .unwrap();
+    fs::write(
+        ws.join("package.json"),
+        r#"{"name":"app","dependencies":{"semver":"^7.0.0","react-router-v7":"^1.0.0"}}"#,
+    )
+    .unwrap();
+
+    // Run from temp_dir (NOT ws) without --cwd to verify stdin `cwd` propagates into git diff check
+    let mut c3 = Command::new(bin_path())
+        .args(["exec-check", "--hook-mode", "--format", "antigravity"])
+        .arg("--cache-dir")
+        .arg(&cache)
+        .current_dir(std::env::temp_dir())
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let payload3 = json!({
+        "hook_event_name": "PreToolUse",
+        "tool_name": "run_command",
+        "tool_input": { "CommandLine": "npm install" },
+        "cwd": ws.display().to_string()
+    });
+    c3.stdin
+        .take()
+        .unwrap()
+        .write_all(payload3.to_string().as_bytes())
+        .unwrap();
+    let o3 = c3.wait_with_output().unwrap();
+    assert_eq!(o3.status.code(), Some(0));
+    let v3: Value = serde_json::from_slice(&o3.stdout).unwrap();
+    assert_eq!(v3["decision"], "deny");
+    assert!(v3["reason"]
+        .as_str()
+        .unwrap()
+        .contains("SLOPSQUAT_WATCHLIST"));
+
+    // 4. Malformed stdin JSON in Antigravity mode fails closed with exit 0 + deny JSON
+    let mut c4 = Command::new(bin_path())
+        .args(["exec-check", "--hook-mode", "--format", "antigravity"])
+        .arg("--cache-dir")
+        .arg(&cache)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    c4.stdin
+        .take()
+        .unwrap()
+        .write_all(b"{invalid-json")
+        .unwrap();
+    let o4 = c4.wait_with_output().unwrap();
+    assert_eq!(o4.status.code(), Some(0));
+    let v4: Value = serde_json::from_slice(&o4.stdout).unwrap();
+    assert_eq!(v4["decision"], "deny");
+    assert!(v4["reason"]
+        .as_str()
+        .unwrap()
+        .contains("HOOK_MALFORMED_JSON"));
 
     let _ = fs::remove_dir_all(&ws);
     let _ = fs::remove_dir_all(&cache);

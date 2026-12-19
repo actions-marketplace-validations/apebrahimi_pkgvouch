@@ -103,9 +103,16 @@ pkgvouch cache sync
 
 ## Agent and CI Integrations
 
-### Claude Code (`PreToolUse` Hook)
+### Claude Code (Plugin Marketplace or `PreToolUse` Hook)
 
-Add to `.claude/settings.json` (in `--hook-mode`, both policy violations and upstream/parse errors exit with code `2`, blocking tool execution):
+Install as a Claude Code plugin (bundles the `PreToolUse` hook, MCP server, and `SKILL.md`):
+
+```bash
+claude plugin marketplace add apebrahimi/pkgvouch
+claude plugin install pkgvouch@pkgvouch
+```
+
+Or configure the native `PreToolUse` hook directly in `.claude/settings.json` (in `--hook-mode`, both policy violations and upstream/parse errors exit with code `2`, blocking tool execution):
 
 ```json
 {
@@ -125,9 +132,44 @@ Add to `.claude/settings.json` (in `--hook-mode`, both policy violations and ups
 }
 ```
 
-### Cursor (`beforeShellExecution` Hook)
+### Google Antigravity (Plugin or `PreToolUse` Hook)
 
-Add to `.cursor/hooks.json`:
+Install as an Antigravity plugin (bundles `PreToolUse` hook on `run_command`, MCP server, always-on security rule, and `SKILL.md`):
+
+```bash
+agy plugin install https://github.com/apebrahimi/pkgvouch
+```
+
+Or add the native `PreToolUse` hook directly to `.agents/hooks.json` or `~/.gemini/config/hooks.json` (`--format antigravity` exits `0` with `{"decision": "deny", "reason": "..."}` so safety gates remain fail-closed):
+
+```json
+{
+  "pkgvouch-pre-install-guard": {
+    "PreToolUse": [
+      {
+        "matcher": "run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "pkgvouch exec-check --hook-mode --format antigravity",
+            "timeout": 15
+          }
+        ]
+      }
+    ]
+  }
+}
+```
+
+### Gemini CLI Extension
+
+```bash
+gemini extensions install https://github.com/apebrahimi/pkgvouch
+```
+
+### Cursor (Plugin or `beforeShellExecution` Hook)
+
+Add to `.cursor/hooks.json` (or load via `.cursor-plugin/plugin.json`):
 
 ```json
 {
@@ -142,7 +184,13 @@ Add to `.cursor/hooks.json`:
 }
 ```
 
-### Codex CLI, Antigravity, and MCP Clients
+### Codex CLI, Agent Skills (`skills.sh`), and MCP Clients
+
+Install the reusable `SKILL.md` bundle for Claude Code, Cursor, Codex CLI, Gemini CLI, and Antigravity:
+
+```bash
+npx skills add apebrahimi/pkgvouch
+```
 
 Register `pkgvouch` as a local `stdio` MCP server in `.mcp.json` or your agent MCP configuration:
 
@@ -157,7 +205,7 @@ Register `pkgvouch` as a local `stdio` MCP server in `.mcp.json` or your agent M
 }
 ```
 
-Exposed MCP capabilities:
+Exposed MCP capabilities (MCP `2025-06-18`, read-only annotated tools + `outputSchema`):
 - Tools: `vouch_packages`, `inspect_install_command`, `audit_lockfile`
 - Resources: `pkgvouch://policy/effective`, `pkgvouch://cache/status`
 - Prompt: `remediate_blocked_package`
@@ -165,8 +213,6 @@ Exposed MCP capabilities:
 You can browse `pkgvouch`'s tools, quality score, and test the server via [Glama MCP Inspector](https://glama.ai/mcp/inspector) on its [Glama MCP Server Listing](https://glama.ai/mcp/servers/apebrahimi/pkgvouch):
 
 [![pkgvouch MCP server on Glama](https://glama.ai/mcp/servers/apebrahimi/pkgvouch/badges/card.svg)](https://glama.ai/mcp/servers/apebrahimi/pkgvouch)
-
-Agent Skill bundle: copy `skills/pkgvouch/` into your skills directory so Codex CLI, Claude Code, and Antigravity discover the pre-install workflow and remediation rules automatically.
 
 ### GitHub Actions (PR Diff + SARIF Code Scanning)
 
@@ -195,7 +241,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - uses: apebrahimi/pkgvouch@v0.1.3
+      - uses: apebrahimi/pkgvouch@v0.1.4
         with:
           policy: balanced
           manifests-diff: "true"

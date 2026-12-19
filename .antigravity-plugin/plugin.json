@@ -1,0 +1,34 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "pkgvouch",
+  "displayName": "pkgvouch",
+  "version": "0.1.4",
+  "description": "Pre-install package integrity, SLSA/PEP 740 provenance, and slopsquatting firewall for npm, PyPI, Cargo, and Go.",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "Audit this project's dependencies and newly added packages with pkgvouch",
+    "Check whether npm:zod and pypi:requests pass pkgvouch provenance and malware checks",
+    "Inspect a package install command for slopsquatting or malicious install scripts before running it"
+  ],
+  "author": {
+    "name": "apebrahimi",
+    "url": "https://github.com/apebrahimi"
+  },
+  "homepage": "https://github.com/apebrahimi/pkgvouch",
+  "repository": "https://github.com/apebrahimi/pkgvouch",
+  "license": "Apache-2.0",
+  "keywords": [
+    "security",
+    "supply-chain",
+    "slopsquatting",
+    "typosquatting",
+    "provenance",
+    "slsa",
+    "pep740",
+    "npm",
+    "pypi",
+    "cargo",
+    "go",
+    "dependencies"
+  ]
+}

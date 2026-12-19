@@ -1,0 +1,16 @@
+{
+  "pkgvouch-pre-install-guard": {
+    "PreToolUse": [
+      {
+        "matcher": "run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node ./scripts/run-hook.mjs --format antigravity",
+            "timeout": 15
+          }
+        ]
+      }
+    ]
+  }
+}

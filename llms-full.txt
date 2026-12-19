@@ -14,12 +14,13 @@ pkgvouch doctor                          Inspect workspace graph, policy, corpus
 pkgvouch mcp                             Start newline-delimited JSON-RPC 2.0 stdio MCP server
 ```
 
-Global flags: `--policy <strict|balanced|audit>`, `--hook-mode`, `--format <text|json|sarif|claude|cursor>`, `--json`, `--sarif`, `--quiet`, `--offline`, `--timeout-ms <ms>`, `--cwd <dir>`, `--cache-dir <dir>`.
+Global flags: `--policy <strict|balanced|audit>`, `--hook-mode`, `--format <text|json|sarif|claude|cursor|antigravity>`, `--json`, `--sarif`, `--quiet`, `--offline`, `--timeout-ms <ms>`, `--cwd <dir>`, `--cache-dir <dir>`.
 
 ## Exit Codes
 
 - Normal CLI: `0` (`ok` or `warn`), `1` (`fail`), `2` (`error`).
 - `--hook-mode`: `0` (`ok` or `warn`), `2` (`fail` or `error`, fail-closed for Claude Code and Cursor hooks).
+- `--format antigravity`: always exits `0` with `{"decision": "allow"}` or `{"decision": "deny", "reason": "..."}` on stdout (fail-closed for Antigravity and Agent Plugins 1.1.0 `PreToolUse` hooks).
 
 ## Detection Pipeline
 

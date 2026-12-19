@@ -27,6 +27,7 @@ enum OutputFormat {
     Sarif,
     Claude,
     Cursor,
+    Antigravity,
 }
 
 #[derive(Debug, Clone)]
@@ -97,7 +98,7 @@ async fn dispatch(raw_args: &[String]) -> i32 {
             "--format" => {
                 i += 1;
                 let Some(v) = raw_args.get(i) else {
-                    return fail_arg("missing value for --format", flags.hook_mode);
+                    return fail_arg("missing value for --format", &flags);
                 };
                 flags.format = match v.to_ascii_lowercase().as_str() {
                     "text" => OutputFormat::Text,
@@ -105,42 +106,41 @@ async fn dispatch(raw_args: &[String]) -> i32 {
                     "sarif" => OutputFormat::Sarif,
                     "claude" => OutputFormat::Claude,
                     "cursor" => OutputFormat::Cursor,
-                    _ => return fail_arg(&format!("unknown --format: {v}"), flags.hook_mode),
+                    "antigravity" | "agy" | "agent-plugins" => OutputFormat::Antigravity,
+                    _ => return fail_arg(&format!("unknown --format: {v}"), &flags),
                 };
             }
             "--policy" => {
                 i += 1;
                 let Some(v) = raw_args.get(i) else {
-                    return fail_arg("missing value for --policy", flags.hook_mode);
+                    return fail_arg("missing value for --policy", &flags);
                 };
                 match PolicyMode::parse(v) {
                     Some(m) => flags.policy = Some(m),
-                    None => return fail_arg(&format!("unknown --policy: {v}"), flags.hook_mode),
+                    None => return fail_arg(&format!("unknown --policy: {v}"), &flags),
                 }
             }
             "--timeout-ms" => {
                 i += 1;
                 let Some(v) = raw_args.get(i) else {
-                    return fail_arg("missing value for --timeout-ms", flags.hook_mode);
+                    return fail_arg("missing value for --timeout-ms", &flags);
                 };
                 match v.parse::<u64>() {
                     Ok(ms) => flags.timeout_ms = Some(ms),
-                    Err(_) => {
-                        return fail_arg(&format!("invalid --timeout-ms: {v}"), flags.hook_mode)
-                    }
+                    Err(_) => return fail_arg(&format!("invalid --timeout-ms: {v}"), &flags),
                 }
             }
             "--cwd" => {
                 i += 1;
                 let Some(v) = raw_args.get(i) else {
-                    return fail_arg("missing value for --cwd", flags.hook_mode);
+                    return fail_arg("missing value for --cwd", &flags);
                 };
                 flags.cwd = Some(PathBuf::from(v));
             }
             "--cache-dir" => {
                 i += 1;
                 let Some(v) = raw_args.get(i) else {
-                    return fail_arg("missing value for --cache-dir", flags.hook_mode);
+                    return fail_arg("missing value for --cache-dir", &flags);
                 };
                 flags.cache_dir = Some(PathBuf::from(v));
             }
@@ -178,7 +178,7 @@ async fn dispatch(raw_args: &[String]) -> i32 {
         "cache" => cmd_cache(sub_args, opts, &flags).await,
         "doctor" => cmd_doctor(opts, &flags),
         "mcp" => mcp::run_stdio_server(opts).await,
-        _ => fail_arg(&format!("unknown subcommand: {subcmd}"), flags.hook_mode),
+        _ => fail_arg(&format!("unknown subcommand: {subcmd}"), &flags),
     }
 }
 
@@ -215,7 +215,7 @@ async fn cmd_check(args: &[String], opts: EvalOptions, flags: &GlobalFlags) -> i
     if specs.is_empty() {
         return fail_arg(
             "check requires at least one package spec (e.g. pypi:requests)",
-            flags.hook_mode,
+            flags,
         );
     }
 
@@ -239,7 +239,7 @@ async fn cmd_check(args: &[String], opts: EvalOptions, flags: &GlobalFlags) -> i
             &format!(
                 "cannot determine ecosystem for '{spec}'; prefix with npm:, pypi:, cargo:, or go:"
             ),
-            flags.hook_mode,
+            flags,
         );
     }
 
@@ -255,7 +255,7 @@ async fn cmd_check(args: &[String], opts: EvalOptions, flags: &GlobalFlags) -> i
     emit_and_exit(&env, flags)
 }
 
-async fn cmd_exec_check(args: &[String], opts: EvalOptions, flags: &GlobalFlags) -> i32 {
+async fn cmd_exec_check(args: &[String], mut opts: EvalOptions, flags: &GlobalFlags) -> i32 {
     let mut cmd_str: Option<String> = None;
     let mut i = 0;
     while i < args.len() {
@@ -290,12 +290,25 @@ async fn cmd_exec_check(args: &[String], opts: EvalOptions, flags: &GlobalFlags)
                 });
                 return emit_and_exit(&env, flags);
             }
-            match extract_command_from_hook_stdin(&stdin_buf) {
-                Ok(Some(c)) => c,
-                Ok(None) => {
-                    let env =
-                        Envelope::new(Status::Ok, "Hook payload does not contain a shell command.");
-                    return emit_and_exit(&env, flags);
+            match extract_hook_stdin(&stdin_buf) {
+                Ok(payload) => {
+                    if flags.cwd.is_none() {
+                        if let Some(dir) = payload.cwd {
+                            if dir.is_dir() {
+                                opts.workspace_dir = dir;
+                            }
+                        }
+                    }
+                    match payload.command {
+                        Some(c) => c,
+                        None => {
+                            let env = Envelope::new(
+                                Status::Ok,
+                                "Hook payload does not contain a shell command.",
+                            );
+                            return emit_and_exit(&env, flags);
+                        }
+                    }
                 }
                 Err(reason) => {
                     let mut env = Envelope::new(
@@ -308,7 +321,7 @@ async fn cmd_exec_check(args: &[String], opts: EvalOptions, flags: &GlobalFlags)
                         title: "Hook stdin JSON could not be parsed (fail-closed)".to_string(),
                         location: None,
                         remediation: Some(
-                            "Ensure Claude Code or Cursor sends valid PreToolUse JSON to stdin."
+                            "Ensure Claude Code, Cursor, or Antigravity sends valid PreToolUse JSON to stdin."
                                 .to_string(),
                         ),
                     });
@@ -342,25 +355,56 @@ async fn cmd_exec_check(args: &[String], opts: EvalOptions, flags: &GlobalFlags)
     emit_and_exit(&env, flags)
 }
 
-fn extract_command_from_hook_stdin(raw: &str) -> Result<Option<String>, String> {
+struct HookStdinPayload {
+    command: Option<String>,
+    cwd: Option<PathBuf>,
+}
+
+fn extract_hook_stdin(raw: &str) -> Result<HookStdinPayload, String> {
     let trimmed = raw.trim();
     if trimmed.is_empty() {
         return Err("empty stdin".to_string());
     }
     let val: Value = serde_json::from_str(trimmed).map_err(|e| e.to_string())?;
-    // Claude Code PreToolUse shape: { "tool_name": "Bash", "tool_input": { "command": "..." } }
-    if let Some(cmd) = val.pointer("/tool_input/command").and_then(Value::as_str) {
-        return Ok(Some(cmd.to_string()));
-    }
-    // Cursor beforeShellExecution shape: { "command": "..." }
-    if let Some(cmd) = val.get("command").and_then(Value::as_str) {
-        return Ok(Some(cmd.to_string()));
-    }
-    // Generic hook shape: { "input": { "command": "..." } }
-    if let Some(cmd) = val.pointer("/input/command").and_then(Value::as_str) {
-        return Ok(Some(cmd.to_string()));
-    }
-    Ok(None)
+
+    let cwd = [
+        val.get("cwd").and_then(Value::as_str),
+        val.pointer("/workspacePaths/0").and_then(Value::as_str),
+        val.pointer("/workspace_roots/0").and_then(Value::as_str),
+    ]
+    .into_iter()
+    .flatten()
+    .map(str::trim)
+    .find(|s| !s.is_empty())
+    .map(PathBuf::from);
+
+    // Support all major coding-agent PreToolUse / shell-hook JSON shapes:
+    // - Native Antigravity: { "toolCall": { "name": "run_command", "args": { "CommandLine": "..." } } }
+    // - Agent Plugins 1.1.0 / Antigravity portable: { "tool_input": { "CommandLine": "..." } }
+    // - Claude Code: { "tool_name": "Bash", "tool_input": { "command": "..." } }
+    // - Cursor beforeShellExecution: { "command": "..." }
+    // - Generic hook wrapper: { "input": { "command": "..." } }
+    let command = [
+        val.pointer("/toolCall/args/CommandLine")
+            .and_then(Value::as_str),
+        val.pointer("/toolCall/args/command")
+            .and_then(Value::as_str),
+        val.pointer("/tool_input/CommandLine")
+            .and_then(Value::as_str),
+        val.pointer("/tool_input/command").and_then(Value::as_str),
+        val.pointer("/toolInput/CommandLine")
+            .and_then(Value::as_str),
+        val.pointer("/toolInput/command").and_then(Value::as_str),
+        val.get("command").and_then(Value::as_str),
+        val.pointer("/input/command").and_then(Value::as_str),
+        val.pointer("/input/CommandLine").and_then(Value::as_str),
+    ]
+    .into_iter()
+    .flatten()
+    .map(ToString::to_string)
+    .next();
+
+    Ok(HookStdinPayload { command, cwd })
 }
 
 async fn cmd_wrap(
@@ -536,7 +580,7 @@ async fn cmd_cache(args: &[String], opts: EvalOptions, flags: &GlobalFlags) -> i
             );
             0
         }
-        _ => fail_arg(&format!("unknown cache subcommand: {sub}"), flags.hook_mode),
+        _ => fail_arg(&format!("unknown cache subcommand: {sub}"), flags),
     }
 }
 
@@ -646,6 +690,24 @@ fn emit_and_exit(env: &Envelope, flags: &GlobalFlags) -> i32 {
                 println!("{}", json!({ "permission": "allow" }));
             }
         }
+        OutputFormat::Antigravity => {
+            // Antigravity and Agent Plugins 1.1.0 PreToolUse hooks treat non-zero
+            // exits as execution failures (fail-open). Safety gates must exit 0
+            // and emit `{"decision": "deny", "reason": "..."}` on stdout.
+            if matches!(env.status, Status::Fail | Status::Error) {
+                let msg = env.format_hook_stderr();
+                println!(
+                    "{}",
+                    json!({
+                        "decision": "deny",
+                        "reason": msg.trim_end()
+                    })
+                );
+            } else {
+                println!("{}", json!({ "decision": "allow" }));
+            }
+            return 0;
+        }
         OutputFormat::Claude => {
             if matches!(env.status, Status::Fail | Status::Error) {
                 eprint!("{}", env.format_hook_stderr());
@@ -701,7 +763,17 @@ fn emit_and_exit(env: &Envelope, flags: &GlobalFlags) -> i32 {
     code
 }
 
-fn fail_arg(msg: &str, _hook_mode: bool) -> i32 {
+fn fail_arg(msg: &str, flags: &GlobalFlags) -> i32 {
+    if flags.format == OutputFormat::Antigravity {
+        println!(
+            "{}",
+            json!({
+                "decision": "deny",
+                "reason": format!("BLOCKED [pkgvouch]: invalid hook invocation ({msg})")
+            })
+        );
+        return 0;
+    }
     eprintln!("pkgvouch: {msg}");
     2
 }
@@ -726,7 +798,7 @@ fn print_usage() {
          FLAGS:\n\
            --policy <strict|balanced|audit>   Policy profile (default: balanced)\n\
            --hook-mode                        Fail closed with exit code 2 on Fail or Error\n\
-           --format <text|json|sarif|claude|cursor>\n\
+           --format <text|json|sarif|claude|cursor|antigravity>\n\
            --json | --sarif | --quiet | --offline\n\
            --timeout-ms <MS>                  Per-request network budget (default: 4000)\n\
            --cwd <DIR> | --cache-dir <DIR>"

@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
+  "name": "pkgvouch",
+  "version": "0.1.4",
+  "description": "Fail-closed PreToolUse hook, MCP server, and skill that blocks slopsquatted, typosquatted, and malicious npm, PyPI, Cargo, and Go package installs before execution.",
+  "author": {
+    "name": "apebrahimi",
+    "url": "https://github.com/apebrahimi"
+  },
+  "homepage": "https://github.com/apebrahimi/pkgvouch",
+  "repository": "https://github.com/apebrahimi/pkgvouch",
+  "license": "Apache-2.0",
+  "keywords": [
+    "security",
+    "supply-chain",
+    "slopsquatting",
+    "typosquatting",
+    "provenance",
+    "slsa",
+    "pep740",
+    "mcp",
+    "pretooluse"
+  ],
+  "hooks": "./hooks/claude-hooks.json",
+  "mcpServers": "./.mcp.json"
+}

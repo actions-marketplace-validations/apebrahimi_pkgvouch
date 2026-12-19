@@ -50,22 +50,34 @@ pub async fn run_stdio_server(base_opts: EvalOptions) -> i32 {
         let id = id.unwrap_or(Value::Null);
 
         let resp = match method {
-            "initialize" => json!({
-                "jsonrpc": "2.0",
-                "id": id,
-                "result": {
-                    "protocolVersion": "2024-11-05",
-                    "capabilities": {
-                        "tools": { "listChanged": false },
-                        "resources": { "subscribe": false, "listChanged": false },
-                        "prompts": { "listChanged": false }
-                    },
-                    "serverInfo": {
-                        "name": "pkgvouch",
-                        "version": VERSION
+            "initialize" => {
+                let requested = params
+                    .get("protocolVersion")
+                    .and_then(Value::as_str)
+                    .unwrap_or("");
+                let protocol_version = match requested {
+                    "2025-06-18" | "2025-03-26" | "2024-11-05" => requested,
+                    _ => "2025-06-18",
+                };
+                json!({
+                    "jsonrpc": "2.0",
+                    "id": id,
+                    "result": {
+                        "protocolVersion": protocol_version,
+                        "capabilities": {
+                            "tools": { "listChanged": false },
+                            "resources": { "subscribe": false, "listChanged": false },
+                            "prompts": { "listChanged": false }
+                        },
+                        "serverInfo": {
+                            "name": "pkgvouch",
+                            "title": "pkgvouch Package Integrity Firewall",
+                            "version": VERSION
+                        },
+                        "instructions": "Read-only pre-install supply-chain and slopsquatting firewall for npm, PyPI, Cargo, and Go. Use `vouch_packages` for explicit package names in one ecosystem, `inspect_install_command` before running a shell install command, or `audit_lockfile` to scan manifests, lockfiles, or git-diffed dependency additions."
                     }
-                }
-            }),
+                })
+            }
             "ping" => json!({ "jsonrpc": "2.0", "id": id, "result": {} }),
             "tools/list" => json!({
                 "jsonrpc": "2.0",
@@ -105,77 +117,182 @@ fn write_frame<W: Write>(w: &mut W, val: &Value) -> io::Result<()> {
     w.flush()
 }
 
+fn envelope_output_schema() -> Value {
+    json!({
+        "type": "object",
+        "properties": {
+            "tool": {
+                "type": "string",
+                "description": "Tool identifier ('pkgvouch')."
+            },
+            "version": {
+                "type": "string",
+                "description": "Semantic version of pkgvouch that produced the report."
+            },
+            "status": {
+                "type": "string",
+                "enum": ["ok", "warn", "fail", "error"],
+                "description": "Aggregate verdict: 'ok' (allowed), 'warn' (audit warnings), 'fail' (blocked by policy), or 'error' (fail-closed parse or upstream error)."
+            },
+            "summary": {
+                "type": "string",
+                "description": "Sanitized human-readable summary of the verification verdict."
+            },
+            "findings": {
+                "type": "array",
+                "description": "Policy findings and remediation guidance (omitted when empty).",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "id": { "type": "string" },
+                        "severity": { "type": "string", "enum": ["info", "warn", "high", "critical"] },
+                        "title": { "type": "string" },
+                        "location": { "type": "string" },
+                        "remediation": { "type": "string" }
+                    },
+                    "required": ["id", "severity", "title"]
+                }
+            },
+            "packages": {
+                "type": "array",
+                "description": "Per-package verification verdicts and cryptographic/reputation signals.",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "ecosystem": { "type": "string" },
+                        "name": { "type": "string" },
+                        "version_spec": { "type": "string" },
+                        "registry": { "type": "string" },
+                        "decision": { "type": "string", "enum": ["allow", "warn", "block"] },
+                        "signals": { "type": "object" }
+                    },
+                    "required": ["ecosystem", "name", "version_spec", "registry", "decision", "signals"]
+                }
+            }
+        },
+        "required": ["tool", "version", "status", "summary"]
+    })
+}
+
 fn tool_definitions() -> Value {
+    let output_schema = envelope_output_schema();
     json!([
         {
             "name": "vouch_packages",
-            "description": "Verify one or more package coordinates against upstream registries, SLSA/PEP 740 provenance, OpenSSF malicious-packages corpus, and slopsquatting/typosquatting detectors before installing.",
+            "title": "Vouch Explicit Package Coordinates",
+            "description": "Verify one or more explicit package names in a single ecosystem (npm, pypi, cargo, or go) before installing. Checks existence, publication age, npm SLSA DSSE, PyPI PEP 740, Go sumdb provenance, OpenSSF MAL-* advisories, slopsquatting/typosquatting, dependency confusion, and in-memory install-script payloads. Read-only: never modifies workspace files or runs package managers. Use when you already know the ecosystem and package names; do NOT use for raw shell commands (use inspect_install_command) or workspace manifests/lockfiles (use audit_lockfile).",
+            "annotations": {
+                "title": "Vouch Explicit Package Coordinates",
+                "readOnlyHint": true,
+                "destructiveHint": false,
+                "idempotentHint": true,
+                "openWorldHint": true
+            },
             "inputSchema": {
                 "type": "object",
+                "additionalProperties": false,
                 "properties": {
                     "ecosystem": {
                         "type": "string",
                         "enum": ["npm", "pypi", "cargo", "go"],
-                        "description": "Package ecosystem."
+                        "description": "Target package ecosystem for all entries in `packages`."
                     },
                     "packages": {
                         "type": "array",
+                        "minItems": 1,
                         "items": { "type": "string" },
-                        "description": "List of package specs, e.g. ['requests>=2.32', 'huggingface-cli']."
+                        "description": "Non-empty list of package specs with optional version constraints, e.g. ['requests>=2.32', 'huggingface-cli'] or ['zod@3.24.0']. Latest release is checked when no version is specified."
                     },
                     "policy": {
                         "type": "string",
                         "enum": ["strict", "balanced", "audit"],
-                        "description": "Optional policy profile override."
+                        "default": "balanced",
+                        "description": "Policy enforcement mode: 'balanced' (default, blocks malware/slopsquats and unprovenanced packages <72h old), 'strict' (blocks any install scripts and unprovenanced packages <168h), or 'audit' (reports warnings without blocking)."
                     },
                     "offline": {
                         "type": "boolean",
-                        "description": "When true, verify using only embedded corpus and local SQLite cache."
+                        "default": false,
+                        "description": "If true, verify using only the embedded SHA-256 corpus and local SQLite cache without making network requests. Defaults to false."
                     }
                 },
                 "required": ["ecosystem", "packages"]
-            }
+            },
+            "outputSchema": output_schema
         },
         {
             "name": "inspect_install_command",
-            "description": "Parse a shell command without executing it, extract explicit and ephemeral (npx/uvx/bunx) package installs or git-diffed manifest additions, and verify all targets.",
+            "title": "Inspect Shell Install Command",
+            "description": "Parse a POSIX or PowerShell command without executing it, extract explicit installs, ephemeral runners (npx, uvx, bunx), requirements files, or git-diffed bare installs, and verify every extracted package. Also detects unsafe patterns such as curl|sh, eval, unclosed quotes, and dynamic $VAR package installs. Read-only: never executes the command or writes files. Use before running a shell command; do NOT use when you already have a structured package list (use vouch_packages) or want to scan lockfiles directly (use audit_lockfile).",
+            "annotations": {
+                "title": "Inspect Shell Install Command",
+                "readOnlyHint": true,
+                "destructiveHint": false,
+                "idempotentHint": true,
+                "openWorldHint": true
+            },
             "inputSchema": {
                 "type": "object",
+                "additionalProperties": false,
                 "properties": {
                     "command": {
                         "type": "string",
-                        "description": "Shell command string to inspect."
+                        "minLength": 1,
+                        "description": "Raw shell command string to parse and verify without execution, e.g. 'uv add httpx pydantic' or 'npx -y create-next-app'."
                     },
                     "policy": {
                         "type": "string",
-                        "enum": ["strict", "balanced", "audit"]
+                        "enum": ["strict", "balanced", "audit"],
+                        "default": "balanced",
+                        "description": "Policy enforcement mode: 'balanced' (default), 'strict' (blocks install scripts and unprovenanced packages <168h), or 'audit' (warnings only)."
                     },
-                    "offline": { "type": "boolean" }
+                    "offline": {
+                        "type": "boolean",
+                        "default": false,
+                        "description": "If true, verify extracted packages using only the embedded offline corpus and local SQLite cache without network requests. Defaults to false."
+                    }
                 },
                 "required": ["command"]
-            }
+            },
+            "outputSchema": output_schema
         },
         {
             "name": "audit_lockfile",
-            "description": "Audit a workspace directory, single lockfile/manifest, or git-diffed manifest additions for hallucinated, typosquatted, or malicious dependencies.",
+            "title": "Audit Manifests, Lockfiles, or Git Diff",
+            "description": "Audit a workspace directory, a single manifest/lockfile (package.json, package-lock.json, pnpm-lock.yaml, pyproject.toml, requirements.txt, uv.lock, Cargo.toml, Cargo.lock, go.mod, go.sum), or only dependencies newly added relative to git HEAD. Read-only: never modifies workspace files or installs dependencies. Use after editing manifests or reviewing a repository; do NOT use for ad-hoc package names (use vouch_packages) or raw shell commands (use inspect_install_command).",
+            "annotations": {
+                "title": "Audit Manifests, Lockfiles, or Git Diff",
+                "readOnlyHint": true,
+                "destructiveHint": false,
+                "idempotentHint": true,
+                "openWorldHint": true
+            },
             "inputSchema": {
                 "type": "object",
+                "additionalProperties": false,
                 "properties": {
                     "path": {
                         "type": "string",
-                        "description": "Directory or manifest/lockfile path. Defaults to workspace root."
+                        "description": "Optional path to a workspace directory or single manifest/lockfile. Defaults to the active workspace root when omitted."
                     },
                     "manifests_diff": {
                         "type": "boolean",
-                        "description": "If true, inspect only dependencies newly added relative to git HEAD."
+                        "default": false,
+                        "description": "If true, inspect only dependency coordinates newly added relative to git HEAD instead of scanning every dependency. Defaults to false."
                     },
                     "policy": {
                         "type": "string",
-                        "enum": ["strict", "balanced", "audit"]
+                        "enum": ["strict", "balanced", "audit"],
+                        "default": "balanced",
+                        "description": "Policy enforcement mode: 'balanced' (default), 'strict' (blocks install scripts and unprovenanced packages <168h), or 'audit' (warnings only)."
                     },
-                    "offline": { "type": "boolean" }
+                    "offline": {
+                        "type": "boolean",
+                        "default": false,
+                        "description": "If true, audit using only the embedded offline corpus and local SQLite cache without network requests. Defaults to false."
+                    }
                 }
-            }
+            },
+            "outputSchema": output_schema
         }
     ])
 }
@@ -201,11 +318,23 @@ fn prompt_definitions() -> Value {
     json!([
         {
             "name": "remediate_blocked_package",
-            "description": "Generate safe remediation steps when pkgvouch blocks an install target.",
+            "description": "Generate a deterministic, safe remediation checklist when pkgvouch blocks an install target.",
             "arguments": [
-                { "name": "ecosystem", "required": true },
-                { "name": "package_name", "required": true },
-                { "name": "finding_id", "required": true }
+                {
+                    "name": "ecosystem",
+                    "description": "Package ecosystem of the blocked coordinate (npm, pypi, cargo, or go).",
+                    "required": true
+                },
+                {
+                    "name": "package_name",
+                    "description": "Exact name of the package that was blocked by pkgvouch.",
+                    "required": true
+                },
+                {
+                    "name": "finding_id",
+                    "description": "pkgvouch finding identifier returned in the block decision (e.g. SLOPSQUAT_WATCHLIST, TYPOSQUAT_SUSPECTED, OSSF_MALWARE, NEW_UNPROVENANCED_PACKAGE).",
+                    "required": true
+                }
             ]
         }
     ])
@@ -217,7 +346,14 @@ async fn handle_tool_call(id: Value, params: &Value, base_opts: &EvalOptions) ->
 
     let mut opts = base_opts.clone();
     if let Some(pol) = args.get("policy").and_then(Value::as_str) {
-        opts.policy_override = PolicyMode::parse(pol);
+        let Some(parsed) = PolicyMode::parse(pol) else {
+            return mcp_error(
+                id,
+                -32602,
+                format!("Unsupported policy '{pol}'. Expected one of: strict, balanced, audit."),
+            );
+        };
+        opts.policy_override = Some(parsed);
     }
     if let Some(off) = args.get("offline").and_then(Value::as_bool) {
         opts.offline = off;
@@ -241,13 +377,24 @@ async fn handle_tool_call(id: Value, params: &Value, base_opts: &EvalOptions) ->
         "vouch_packages" => {
             let eco_str = args.get("ecosystem").and_then(Value::as_str).unwrap_or("");
             let Some(eco) = Ecosystem::parse(eco_str) else {
-                return mcp_error(id, -32602, format!("Unsupported ecosystem: {eco_str}"));
+                return mcp_error(
+                    id,
+                    -32602,
+                    format!("Unsupported ecosystem: '{eco_str}'. Expected one of: npm, pypi, cargo, go."),
+                );
             };
             let pkgs = args
                 .get("packages")
                 .and_then(Value::as_array)
                 .cloned()
                 .unwrap_or_default();
+            if pkgs.is_empty() {
+                return mcp_error(
+                    id,
+                    -32602,
+                    "Field 'packages' must be a non-empty array of package specs.".to_string(),
+                );
+            }
             let coords: Vec<_> = pkgs
                 .iter()
                 .filter_map(Value::as_str)
@@ -256,7 +403,18 @@ async fn handle_tool_call(id: Value, params: &Value, base_opts: &EvalOptions) ->
             engine.evaluate_coords(&coords).await
         }
         "inspect_install_command" => {
-            let cmd = args.get("command").and_then(Value::as_str).unwrap_or("");
+            let cmd = args
+                .get("command")
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .trim();
+            if cmd.is_empty() {
+                return mcp_error(
+                    id,
+                    -32602,
+                    "Field 'command' must be a non-empty shell command string.".to_string(),
+                );
+            }
             engine.evaluate_shell_command(cmd).await
         }
         "audit_lockfile" => {

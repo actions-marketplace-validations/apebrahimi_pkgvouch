@@ -13,7 +13,11 @@
 ## Machine-Readable Artifacts
 
 - [MCP Server Manifest](https://github.com/apebrahimi/pkgvouch/blob/main/server.json): stdio MCP server definition (`pkgvouch mcp`)
-- [Agent Skill](https://github.com/apebrahimi/pkgvouch/blob/main/skills/pkgvouch/SKILL.md): Pre-install verification workflow and remediation rules
+- [Antigravity Plugin](https://github.com/apebrahimi/pkgvouch/blob/main/.antigravity-plugin/plugin.json): Antigravity plugin bundle (PreToolUse hook, MCP server, rule, skill)
+- [Claude Code Plugin](https://github.com/apebrahimi/pkgvouch/blob/main/.claude-plugin/plugin.json): Claude Code plugin & self-hosted marketplace manifest
+- [Gemini CLI Extension](https://github.com/apebrahimi/pkgvouch/blob/main/gemini-extension.json): Gemini CLI extension manifest (`gemini extensions install`)
+- [Cursor Plugin](https://github.com/apebrahimi/pkgvouch/blob/main/.cursor-plugin/plugin.json): Cursor plugin manifest (`beforeShellExecution` hook, MCP server, skill)
+- [Agent Skill](https://github.com/apebrahimi/pkgvouch/blob/main/skills/pkgvouch/SKILL.md): Pre-install verification workflow and remediation rules (`npx skills add apebrahimi/pkgvouch`)
 - [Policy Schema](https://github.com/apebrahimi/pkgvouch/blob/main/schemas/pkgvouch.schema.json): JSON Schema for `.pkgvouch.toml`
 - [Envelope Schema](https://github.com/apebrahimi/pkgvouch/blob/main/schemas/envelope.schema.json): JSON Schema for CLI and MCP JSON output
 - [GitHub Action](https://github.com/apebrahimi/pkgvouch/blob/main/action.yml): PR manifest-diff and SARIF 2.1.0 composite action

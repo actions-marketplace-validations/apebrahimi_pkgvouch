@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "firewall": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "pkgvouch",
+        "mcp"
+      ]
+    }
+  }
+}

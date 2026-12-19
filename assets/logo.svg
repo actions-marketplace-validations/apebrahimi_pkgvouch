@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-label="pkgvouch logo">
+  <defs>
+    <linearGradient id="shieldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#1e293b"/>
+    </linearGradient>
+    <linearGradient id="strokeGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#22c55e"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Outer shield with ~12% transparent padding for light and dark themes -->
+  <path
+    d="M128 28 L208 58 V124 C208 176 173 212 128 228 C83 212 48 176 48 124 V58 Z"
+    fill="url(#shieldGrad)"
+    stroke="url(#strokeGrad)"
+    stroke-width="10"
+    stroke-linejoin="round"
+  />
+
+  <!-- Stylized isometric package cube -->
+  <path
+    d="M128 72 L172 96 L128 120 L84 96 Z"
+    fill="#38bdf8"
+    fill-opacity="0.22"
+    stroke="#7dd3fc"
+    stroke-width="6"
+    stroke-linejoin="round"
+  />
+  <path
+    d="M84 96 L128 120 V168 L84 144 Z"
+    fill="#0284c7"
+    fill-opacity="0.28"
+    stroke="#7dd3fc"
+    stroke-width="6"
+    stroke-linejoin="round"
+  />
+  <path
+    d="M172 96 L128 120 V168 L172 144 Z"
+    fill="#0369a1"
+    fill-opacity="0.38"
+    stroke="#7dd3fc"
+    stroke-width="6"
+    stroke-linejoin="round"
+  />
+
+  <!-- Verified provenance check badge -->
+  <circle cx="176" cy="172" r="32" fill="#0f172a" stroke="#22c55e" stroke-width="7"/>
+  <path
+    d="M161 172 L171 182 L192 160"
+    fill="none"
+    stroke="#4ade80"
+    stroke-width="8"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+</svg>

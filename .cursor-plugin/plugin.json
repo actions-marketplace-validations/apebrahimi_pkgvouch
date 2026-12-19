@@ -1,0 +1,21 @@
+{
+  "name": "pkgvouch",
+  "version": "0.1.4",
+  "description": "Pre-install package integrity, SLSA/PEP 740 provenance, and slopsquatting firewall for npm, PyPI, Cargo, and Go.",
+  "author": {
+    "name": "apebrahimi",
+    "url": "https://github.com/apebrahimi"
+  },
+  "license": "Apache-2.0",
+  "keywords": [
+    "security",
+    "supply-chain",
+    "slopsquatting",
+    "typosquatting",
+    "provenance",
+    "mcp"
+  ],
+  "skills": "./skills",
+  "hooks": "./hooks/cursor-hooks.json",
+  "mcpServers": "./.mcp.json"
+}

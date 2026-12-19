@@ -1,6 +1,6 @@
 {
   "name": "pkgvouch",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "mcpName": "io.github.apebrahimi/pkgvouch",
   "description": "Polyglot pre-install package integrity, cryptographic provenance, and slopsquatting firewall.",
   "license": "Apache-2.0",
