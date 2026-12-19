@@ -99,7 +99,7 @@ impl Default for PolicyConfig {
             block_install_scripts: false,
             require_provenance_for_new_packages: true,
             inspect_archives: true,
-            timeout_ms: 2500,
+            timeout_ms: 4000,
             offline: false,
             private_scopes: Vec::new(),
             allow: Vec::new(),

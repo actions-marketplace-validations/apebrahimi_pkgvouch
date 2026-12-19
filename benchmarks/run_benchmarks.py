@@ -190,7 +190,7 @@ class MockRegistryHandler(http.server.BaseHTTPRequestHandler):
             }
             self._send(200, "application/json", json.dumps(body).encode())
             return
-        if p == "/integrity/pep740-trusted-py/0.1.0/pep740_trusted_py-0.1.0-py3-none-any.whl.provenance":
+        if p == "/integrity/pep740-trusted-py/0.1.0/pep740_trusted_py-0.1.0-py3-none-any.whl/provenance":
             att = {
                 "attestation_bundles": [
                     {"publisher": {"kind": "GitHub", "repository": "example/pep740-trusted-py"}, "attestations": [{"version": 1}]}

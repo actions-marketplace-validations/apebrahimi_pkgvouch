@@ -135,13 +135,23 @@ impl RegistryClient {
         coord: &PackageCoord,
         registry_override: Option<&str>,
     ) -> Result<RegistryMetadata, RegistryError> {
+        self.fetch_metadata_with_hint(coord, registry_override, false)
+            .await
+    }
+
+    pub async fn fetch_metadata_with_hint(
+        &self,
+        coord: &PackageCoord,
+        registry_override: Option<&str>,
+        is_top_package: bool,
+    ) -> Result<RegistryMetadata, RegistryError> {
         let fut = async {
             match coord.ecosystem {
                 Ecosystem::Npm => {
                     let base = registry_override
                         .unwrap_or(&self.endpoints.npm_base)
                         .trim_end_matches('/');
-                    npm::fetch_npm(&self.http, base, coord).await
+                    npm::fetch_npm(&self.http, base, coord, is_top_package).await
                 }
                 Ecosystem::Pypi => {
                     let base = registry_override

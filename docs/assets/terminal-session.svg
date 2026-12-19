@@ -17,7 +17,7 @@
   <text x="20" y="73" fill="#c9d1d9" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" xml:space="preserve">pkgvouch 0.1.0 doctor</text>
   <text x="20" y="90" fill="#c9d1d9" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" xml:space="preserve">  workspace : /workspace/acme-app</text>
   <text x="20" y="107" fill="#c9d1d9" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" xml:space="preserve">  members   : npm=1 pypi=0 cargo=0 go=0</text>
-  <text x="20" y="124" fill="#c9d1d9" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" xml:space="preserve">  policy    : mode=balanced min_age=72h offline=false timeout=2500ms</text>
+  <text x="20" y="124" fill="#c9d1d9" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" xml:space="preserve">  policy    : mode=balanced min_age=72h offline=false timeout=4000ms</text>
   <text x="20" y="141" fill="#c9d1d9" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" xml:space="preserve">  corpus    : embedded (built 2026-12-18T21:01:02Z, sha256 31be7e9d4933f7d3...,</text>
   <text x="20" y="158" fill="#c9d1d9" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" xml:space="preserve">  top=13621, mal=16020, slop=110)</text>
   <text x="20" y="175" fill="#c9d1d9" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" xml:space="preserve">  cache     : ~/.cache/pkgvouch/cache.db (0 cached entries)</text>

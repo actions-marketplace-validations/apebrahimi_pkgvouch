@@ -30,7 +30,7 @@
     "timeout_ms": {
       "type": "integer",
       "minimum": 200,
-      "default": 2500
+      "default": 4000
     },
     "offline": {
       "type": "boolean",

@@ -18,8 +18,8 @@
    - Constructs per-ecosystem Damerau-Levenshtein BK-trees lazily via `OnceLock` only when a queried package misses the `O(1)` top-package `HashSet`.
    - Stores ETag-aware structured metadata in SQLite WAL (`0700` dir, `0600` file) with tiered TTLs (`24h` for mature packages >= 180d, `6h` for >= 7d, `15m` for < 7d or 404).
 4. **Async Registry, Provenance, and OSV Clients (`src/registry/`)**:
-   - Queries npm, PyPI, crates.io sparse index + API, Go proxy + `sum.golang.org`, and OSV `POST /v1/querybatch` under a bounded `tokio::time::timeout` (`2500 ms` default).
-   - Decodes npm DSSE SLSA provenance payloads (`/-/npm/v1/attestations/<pkg>@<ver>`) and PyPI PEP 740 integrity bundles (`/integrity/<pkg>/<ver>/<file>.provenance`).
+   - Queries npm (lightweight `/<pkg>/<ver_or_latest>` for top packages, full packument otherwise), PyPI, crates.io sparse index + API, Go proxy + `sum.golang.org`, and OSV `POST /v1/querybatch` concurrently under a bounded `tokio::time::timeout` (`4000 ms` default).
+   - Decodes npm DSSE SLSA provenance payloads (`/-/npm/v1/attestations/<pkg>@<ver>`) and PyPI PEP 740 integrity bundles (`/integrity/<pkg>/<ver>/<file>/provenance`).
 5. **Memory-Only Archive Inspector (`src/archive/`)**:
    - Streams suspicious `.tgz`/`.tar.gz`/`.crate` and `.zip`/`.whl` archives into memory (`MAX_ARCHIVE_BYTES = 8 MiB`, `MAX_DECOMPRESSED_BYTES = 16 MiB`, `MAX_ENTRIES = 2048`) without writing files to disk.
    - Rejects `..` and absolute path traversal entries and statically flags dangerous lifecycle hooks, `setup.py`, `build.rs`, and executable `.pth` files.

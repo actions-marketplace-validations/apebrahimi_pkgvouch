@@ -27,7 +27,7 @@ See [schemas/pkgvouch.schema.json](../schemas/pkgvouch.schema.json) for machine 
 | `block_install_scripts` | boolean | `false` | Block even benign (`low` risk) lifecycle scripts |
 | `require_provenance_for_new_packages` | boolean | `true` | Require SLSA/PEP 740/sumdb for brand-new packages |
 | `inspect_archives` | boolean | `true` | Download and inspect suspicious tarballs/sdists in memory |
-| `timeout_ms` | integer | `2500` | Per-request upstream network timeout |
+| `timeout_ms` | integer | `4000` | Per-request upstream network timeout |
 | `offline` | boolean | `false` | Rely strictly on embedded corpus and local SQLite cache |
 | `private_scopes` | string[] | `[]` | Additional scope/name prefixes treated as private |
 | `allow` | table[] | `[]` | Time-bounded exceptions (`ecosystem`, `name`, `reason`, `expires_at` RFC 3339) |

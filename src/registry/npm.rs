@@ -12,8 +12,20 @@ pub async fn fetch_npm(
     http: &Client,
     base_url: &str,
     coord: &PackageCoord,
+    is_top_package: bool,
 ) -> Result<RegistryMetadata, RegistryError> {
     let encoded = encode_npm_name(&coord.name);
+
+    // For packages already verified in the Top-6,000 npm corpus (such as `next`,
+    // `typescript`, `@types/node`, or `lodash`), query the lightweight single-version
+    // endpoint (`/<pkg>/<ver_or_latest>`, ~3 KB instead of a 30+ MB full packument).
+    // Falls back seamlessly to the full packument if a registry/mock lacks `/latest`.
+    if is_top_package {
+        if let Some(meta) = try_fetch_npm_single_version(http, base_url, &encoded, coord).await? {
+            return Ok(meta);
+        }
+    }
+
     let url = format!("{base_url}/{encoded}");
     let resp = http
         .get(&url)
@@ -53,7 +65,6 @@ pub async fn fetch_npm(
         ..Default::default()
     };
 
-    // Publication creation time from `time.created` or earliest version timestamp.
     if let Some(time_obj) = body.get("time").and_then(Value::as_object) {
         let created = time_obj
             .get("created")
@@ -76,53 +87,120 @@ pub async fn fetch_npm(
         body.get("versions").and_then(Value::as_object),
     ) {
         if let Some(ver_obj) = versions.get(ver) {
-            // Check explicit lifecycle scripts without reading description/readme.
-            if let Some(scripts) = ver_obj.get("scripts").and_then(Value::as_object) {
-                for hook in ["preinstall", "install", "postinstall", "prepare"] {
-                    if let Some(cmd) = scripts.get(hook).and_then(Value::as_str) {
-                        if !cmd.trim().is_empty() {
-                            meta.has_install_script = true;
-                            meta.inline_install_scripts
-                                .push((hook.to_string(), cmd.to_string()));
-                        }
-                    }
-                }
-            }
-            if ver_obj
-                .get("hasInstallScript")
-                .and_then(Value::as_bool)
-                .unwrap_or(false)
-            {
-                meta.has_install_script = true;
-            }
-            if let Some(dist) = ver_obj.get("dist") {
-                if let Some(tb) = dist.get("tarball").and_then(Value::as_str) {
-                    meta.artifact_url = Some(tb.to_string());
-                }
-                if dist.get("attestations").is_some() {
-                    // Verify actual DSSE SLSA provenance payload from npm attestation endpoint.
-                    if let Some(repo) = verify_npm_attestation(http, base_url, &encoded, ver).await
-                    {
-                        meta.provenance_verified = true;
-                        meta.provenance_repo = repo;
-                    }
+            extract_version_signals(http, base_url, &encoded, ver, ver_obj, &mut meta).await;
+        }
+    }
+
+    Ok(meta)
+}
+
+async fn try_fetch_npm_single_version(
+    http: &Client,
+    base_url: &str,
+    encoded: &str,
+    coord: &PackageCoord,
+) -> Result<Option<RegistryMetadata>, RegistryError> {
+    let tag = clean_version_tag(&coord.version_spec);
+    let url = format!("{base_url}/{encoded}/{tag}");
+    let resp = http
+        .get(&url)
+        .header("Accept", "application/json")
+        .send()
+        .await
+        .map_err(|e| RegistryError::Network(e.to_string()))?;
+
+    let status = resp.status().as_u16();
+    if status == 404 {
+        // Registry or mock server does not serve `/<pkg>/<tag>`; fall back to packument.
+        return Ok(None);
+    }
+    if status >= 400 {
+        return Err(RegistryError::HttpStatus(
+            status,
+            format!("npm version lookup failed for {}", coord.name),
+        ));
+    }
+
+    let etag = resp
+        .headers()
+        .get("etag")
+        .and_then(|v| v.to_str().ok())
+        .map(String::from);
+
+    let ver_obj: Value = resp
+        .json()
+        .await
+        .map_err(|e| RegistryError::Parse(format!("npm version invalid json: {e}")))?;
+
+    let Some(ver) = ver_obj.get("version").and_then(Value::as_str) else {
+        return Ok(None);
+    };
+
+    let mut meta = RegistryMetadata {
+        exists: true,
+        latest_version: Some(ver.to_string()),
+        etag,
+        ..Default::default()
+    };
+
+    extract_version_signals(http, base_url, encoded, ver, &ver_obj, &mut meta).await;
+    Ok(Some(meta))
+}
+
+async fn extract_version_signals(
+    http: &Client,
+    base_url: &str,
+    encoded: &str,
+    ver: &str,
+    ver_obj: &Value,
+    meta: &mut RegistryMetadata,
+) {
+    if let Some(scripts) = ver_obj.get("scripts").and_then(Value::as_object) {
+        for hook in ["preinstall", "install", "postinstall", "prepare"] {
+            if let Some(cmd) = scripts.get(hook).and_then(Value::as_str) {
+                if !cmd.trim().is_empty() {
+                    meta.has_install_script = true;
+                    meta.inline_install_scripts
+                        .push((hook.to_string(), cmd.to_string()));
                 }
             }
         }
     }
-
-    // Even if `dist.attestations` was omitted by a custom proxy/mock, attempt
-    // lightweight attestation verification when checking a known version.
-    if !meta.provenance_verified {
-        if let Some(ver) = target_ver.as_deref() {
-            if let Some(repo) = verify_npm_attestation(http, base_url, &encoded, ver).await {
+    if ver_obj
+        .get("hasInstallScript")
+        .and_then(Value::as_bool)
+        .unwrap_or(false)
+    {
+        meta.has_install_script = true;
+    }
+    if let Some(dist) = ver_obj.get("dist") {
+        if let Some(tb) = dist.get("tarball").and_then(Value::as_str) {
+            meta.artifact_url = Some(tb.to_string());
+        }
+        // Only query the npm attestation endpoint when `dist.attestations` is declared
+        // so non-attested packages avoid a wasted HTTP 404 round-trip.
+        if dist.get("attestations").is_some() {
+            if let Some(repo) = verify_npm_attestation(http, base_url, encoded, ver).await {
                 meta.provenance_verified = true;
                 meta.provenance_repo = repo;
             }
         }
     }
+}
 
-    Ok(meta)
+fn clean_version_tag(spec: &str) -> &str {
+    let trimmed = spec.trim();
+    if trimmed.is_empty() || trimmed == "*" || trimmed == "latest" {
+        return "latest";
+    }
+    if trimmed
+        .chars()
+        .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '+'))
+    {
+        trimmed
+    } else {
+        "latest"
+    }
 }
 
 fn encode_npm_name(name: &str) -> String {
@@ -149,8 +227,6 @@ fn resolve_npm_version(body: &Value, requested: &str) -> Option<String> {
 }
 
 /// Fetches and parses npm Sigstore/SLSA DSSE provenance attestations.
-/// Returns `Some(Option<repo_url>)` when a valid SLSA provenance predicate is
-/// decoded from the DSSE envelope payload.
 async fn verify_npm_attestation(
     http: &Client,
     base_url: &str,

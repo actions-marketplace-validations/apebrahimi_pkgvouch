@@ -728,7 +728,7 @@ fn print_usage() {
            --hook-mode                        Fail closed with exit code 2 on Fail or Error\n\
            --format <text|json|sarif|claude|cursor>\n\
            --json | --sarif | --quiet | --offline\n\
-           --timeout-ms <MS>                  Per-request network budget (default: 2500)\n\
+           --timeout-ms <MS>                  Per-request network budget (default: 4000)\n\
            --cwd <DIR> | --cache-dir <DIR>"
     );
 }

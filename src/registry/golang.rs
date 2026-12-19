@@ -11,15 +11,11 @@ pub async fn fetch_go(
     coord: &PackageCoord,
 ) -> Result<RegistryMetadata, RegistryError> {
     let escaped = escape_go_module(&coord.name);
+    let base = goproxy_base.trim_end_matches('/');
     let endpoint = if coord.version_spec == "latest" || coord.version_spec == "*" {
-        format!("{}/{}/@latest", goproxy_base.trim_end_matches('/'), escaped)
+        format!("{base}/{escaped}/@latest")
     } else {
-        format!(
-            "{}/{}/@v/{}.info",
-            goproxy_base.trim_end_matches('/'),
-            escaped,
-            coord.version_spec
-        )
+        format!("{base}/{escaped}/@v/{}.info", coord.version_spec)
     };
 
     let resp = http
@@ -51,16 +47,31 @@ pub async fn fetch_go(
         .get("Version")
         .and_then(Value::as_str)
         .map(String::from);
-    let published = body
+    let mut first_published = body
         .get("Time")
         .and_then(Value::as_str)
         .and_then(parse_rfc3339_epoch);
+    let mut age_hours = compute_age_hours(first_published);
+
+    // `@latest` returns the latest version's timestamp rather than the module's
+    // creation date. If the latest tag is < 7 days old, check `@v/list` for an
+    // earlier release so established modules do not false-positive in strict mode.
+    if age_hours.map(|h| h < 168).unwrap_or(false) {
+        if let Some(earlier_epoch) = fetch_earliest_go_version_epoch(http, base, &escaped).await {
+            first_published = Some(
+                first_published
+                    .map(|cur| cur.min(earlier_epoch))
+                    .unwrap_or(earlier_epoch),
+            );
+            age_hours = compute_age_hours(first_published);
+        }
+    }
 
     let mut meta = RegistryMetadata {
         exists: true,
         latest_version: ver.clone(),
-        first_published_epoch: published,
-        age_hours: compute_age_hours(published),
+        first_published_epoch: first_published,
+        age_hours,
         ..Default::default()
     };
 
@@ -85,6 +96,34 @@ pub async fn fetch_go(
     }
 
     Ok(meta)
+}
+
+async fn fetch_earliest_go_version_epoch(http: &Client, base: &str, escaped: &str) -> Option<u64> {
+    let list_url = format!("{base}/{escaped}/@v/list");
+    let list_resp = http.get(&list_url).send().await.ok()?;
+    if !list_resp.status().is_success() {
+        return None;
+    }
+    let list_txt = list_resp.text().await.ok()?;
+    let mut versions: Vec<&str> = list_txt
+        .lines()
+        .map(str::trim)
+        .filter(|l| !l.is_empty())
+        .collect();
+    if versions.len() < 2 {
+        return None;
+    }
+    versions.sort();
+    let oldest = versions[0];
+    let info_url = format!("{base}/{escaped}/@v/{oldest}.info");
+    let info_resp = http.get(&info_url).send().await.ok()?;
+    if !info_resp.status().is_success() {
+        return None;
+    }
+    let info: Value = info_resp.json().await.ok()?;
+    info.get("Time")
+        .and_then(Value::as_str)
+        .and_then(parse_rfc3339_epoch)
 }
 
 /// Applies Go module proxy case-encoding (uppercase `A` -> `!a`).

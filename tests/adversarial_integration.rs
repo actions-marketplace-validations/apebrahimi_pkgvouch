@@ -311,7 +311,7 @@ async fn start_mock_registry() -> SocketAddr {
                     ),
                     (
                         "GET",
-                        "/integrity/pep740-trusted-py/0.1.0/pep740_trusted_py-0.1.0-py3-none-any.whl.provenance",
+                        "/integrity/pep740-trusted-py/0.1.0/pep740_trusted_py-0.1.0-py3-none-any.whl/provenance",
                     ) => (
                         "200 OK",
                         "application/vnd.pypi.integrity.v1+json",

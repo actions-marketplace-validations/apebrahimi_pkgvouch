@@ -16,12 +16,12 @@ The harness starts an isolated local HTTP mock server representing npm, PyPI, cr
 
 | Artifact / Metric | Measured Value |
 | --- | --- |
-| Release binary (`target/release/pkgvouch`) | `5.49 MB` (LTO, stripped, bundled SQLite + rustls) |
+| Release binary (`target/release/pkgvouch`) | `5.54 MB` (LTO, stripped, bundled SQLite + rustls) |
 | Embedded offline corpus (`data/corpus.bin`) | `250.0 KB` (gzip + `PKGV0001` header + SHA-256) |
 | Indexed top packages | `13,621` (`6,000` PyPI, `6,000` npm, `1,500` Cargo, `121` Go) |
 | Indexed OpenSSF `MAL-*` records | `16,020` (`7,991` PyPI, `7,979` npm, `25` Cargo, `25` Go) |
 | Indexed slopsquatting watchlist mappings | `110` |
-| Peak RSS memory (offline check) | `13.27 MB` |
+| Peak RSS memory (offline check) | `13.33 MB` |
 
 ## 45-Case Detection and Control Matrix
 
@@ -54,10 +54,10 @@ Aggregate scores:
 
 | Execution Path | P50 (ms) | P95 (ms) | Mean (ms) | Interactive Budget |
 | --- | --- | --- | --- | --- |
-| Non-install passthrough (`git status`) | `4.54` | `5.24` | `4.59` | `250.0 ms` |
-| Offline corpus slopsquat block (`huggingface-cli`) | `15.77` | `16.46` | `15.85` | `250.0 ms` |
-| Warm SQLite WAL cache allow (`mature-clean-lib`) | `35.42` | `36.22` | `35.49` | `250.0 ms` |
-| Live local mock SLSA DSSE verify (cold cache) | `37.61` | `38.32` | `37.61` | `250.0 ms` |
+| Non-install passthrough (`git status`) | `4.88` | `5.87` | `4.93` | `250.0 ms` |
+| Offline corpus slopsquat block (`huggingface-cli`) | `15.19` | `17.68` | `15.56` | `250.0 ms` |
+| Warm SQLite WAL cache allow (`mature-clean-lib`) | `33.51` | `35.34` | `33.68` | `250.0 ms` |
+| Live local mock SLSA DSSE verify (cold cache) | `34.87` | `36.26` | `34.97` | `250.0 ms` |
 
 ### Engineering Trade-off Note
 

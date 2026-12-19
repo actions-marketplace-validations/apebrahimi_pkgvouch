@@ -23,7 +23,7 @@ Autonomous coding agents frequently invent plausible non-existent package names 
 
 ## Empirical Benchmarks
 
-Measured with the LTO-stripped native release binary (`5.49 MB`, `13.27 MB` peak RSS) across 45 adversarial/control cases, 5 fault-injection failure classes, and 60 cold OS spawns per latency path. See [docs/BENCHMARKS.md](docs/BENCHMARKS.md) and [benchmarks/latest-results.json](benchmarks/latest-results.json).
+Measured with the LTO-stripped native release binary (`5.54 MB`, `13.33 MB` peak RSS) across 45 adversarial/control cases, 5 fault-injection failure classes, and 60 cold OS spawns per latency path. See [docs/BENCHMARKS.md](docs/BENCHMARKS.md) and [benchmarks/latest-results.json](benchmarks/latest-results.json).
 
 ![pkgvouch empirical benchmarks](docs/assets/benchmark-comparison.svg)
 
@@ -32,10 +32,10 @@ Measured with the LTO-stripped native release binary (`5.49 MB`, `13.27 MB` peak
 | Adversarial detection F1 | `100.0%` (`33/33`) | Slopsquat, BK-tree typosquat, OSSF `MAL-*`, tarballs, shell/diff bypass, dep confusion |
 | Benign control false positive rate | `0.0%` (`0/12`) | Top packages, SLSA/PEP 740 fresh releases, monorepo workspace, private scopes, non-install cmds |
 | Fail-closed fault injection (`--hook-mode`) | `100.0%` (`5/5`, exit `2`) | HTTP 500, corrupt JSON, timeout budget, connection refused, malformed stdin JSON |
-| Non-install passthrough latency (`git status`) | `4.5 ms` P50 / `5.2 ms` P95 | Lexer fast-path exits before loading corpus or TLS stack |
-| Offline corpus slopsquat block | `15.8 ms` P50 / `16.5 ms` P95 | Cold OS spawn + SHA-256 corpus verification |
-| Warm SQLite WAL cache allow | `35.4 ms` P50 / `36.2 ms` P95 | Includes BK-tree check + WAL read; zero network requests |
-| Live local mock SLSA DSSE verification | `37.6 ms` P50 / `38.3 ms` P95 | Cold cache + metadata + DSSE payload decoding |
+| Non-install passthrough latency (`git status`) | `4.9 ms` P50 / `5.9 ms` P95 | Lexer fast-path exits before loading corpus or TLS stack |
+| Offline corpus slopsquat block | `15.2 ms` P50 / `17.7 ms` P95 | Cold OS spawn + SHA-256 corpus verification |
+| Warm SQLite WAL cache allow | `33.5 ms` P50 / `35.3 ms` P95 | Includes BK-tree check + WAL read; zero network requests |
+| Live local mock SLSA DSSE verification | `34.9 ms` P50 / `36.3 ms` P95 | Cold cache + parallel OSV + metadata + DSSE payload decoding |
 
 ## Installation
 
@@ -49,7 +49,9 @@ cargo install --git https://github.com/apebrahimi/pkgvouch
 
 Download the platform binary and `checksums.txt` from [GitHub Releases](https://github.com/apebrahimi/pkgvouch/releases) (all release artifacts include GitHub SLSA Build Provenance attestations).
 
-### Thin Language Wrappers (after release)
+### Thin Language Wrappers (npm / PyPI)
+
+Zero-dependency release launchers live in `packaging/npm` and `packaging/pypi`. Once published alongside tagged releases, they download the platform binary and verify `checksums.txt` SHA-256 before execution:
 
 ```bash
 npx pkgvouch --version
@@ -193,7 +195,7 @@ min_package_age_hours = 72
 block_install_scripts = false
 require_provenance_for_new_packages = true
 inspect_archives = true
-timeout_ms = 2500
+timeout_ms = 4000
 private_scopes = ["@acme/"]
 
 [[allow]]

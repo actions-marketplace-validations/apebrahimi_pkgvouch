@@ -82,7 +82,10 @@ pub async fn fetch_pypi(
 
     let mut has_wheel = false;
     let mut sdist_url: Option<String> = None;
-    let mut primary_filename: Option<String> = None;
+    let mut pure_wheel: Option<String> = None;
+    let mut any_wheel: Option<String> = None;
+    let mut sdist_name: Option<String> = None;
+
     if let Some(urls) = body.get("urls").and_then(Value::as_array) {
         for item in urls {
             let ptype = item
@@ -90,15 +93,22 @@ pub async fn fetch_pypi(
                 .and_then(Value::as_str)
                 .unwrap_or("");
             let fname = item.get("filename").and_then(Value::as_str);
-            if primary_filename.is_none() {
-                primary_filename = fname.map(String::from);
-            }
             if ptype == "bdist_wheel" {
                 has_wheel = true;
-                primary_filename = fname.map(String::from);
+                if let Some(f) = fname {
+                    if pure_wheel.is_none() && f.ends_with("py3-none-any.whl") {
+                        pure_wheel = Some(f.to_string());
+                    }
+                    if any_wheel.is_none() {
+                        any_wheel = Some(f.to_string());
+                    }
+                }
             } else if ptype == "sdist" {
                 if let Some(u) = item.get("url").and_then(Value::as_str) {
                     sdist_url = Some(u.to_string());
+                }
+                if let Some(f) = fname {
+                    sdist_name = Some(f.to_string());
                 }
             }
         }
@@ -110,12 +120,23 @@ pub async fn fetch_pypi(
     }
     meta.artifact_url = sdist_url;
 
-    // Verify PEP 740 cryptographic digital attestations when available.
-    if let (Some(ver), Some(fname)) = (latest_ver.as_deref(), primary_filename.as_deref()) {
-        if let Some(repo) = verify_pep740(http, base_url, &coord.normalized_name, ver, fname).await
-        {
-            meta.provenance_verified = true;
-            meta.provenance_repo = repo;
+    // Verify PEP 740 cryptographic digital attestations via the official endpoint:
+    // `GET /integrity/<project>/<version>/<filename>/provenance`.
+    let mut candidates: Vec<String> = Vec::new();
+    for cand in [pure_wheel, any_wheel, sdist_name].into_iter().flatten() {
+        if !candidates.contains(&cand) {
+            candidates.push(cand);
+        }
+    }
+    if let Some(ver) = latest_ver.as_deref() {
+        for fname in candidates.into_iter().take(2) {
+            if let Some(repo) =
+                verify_pep740(http, base_url, &coord.normalized_name, ver, &fname).await
+            {
+                meta.provenance_verified = true;
+                meta.provenance_repo = repo;
+                break;
+            }
         }
     }
 
@@ -129,7 +150,7 @@ async fn verify_pep740(
     version: &str,
     filename: &str,
 ) -> Option<Option<String>> {
-    let url = format!("{base_url}/integrity/{norm_name}/{version}/{filename}.provenance");
+    let url = format!("{base_url}/integrity/{norm_name}/{version}/{filename}/provenance");
     let resp = http
         .get(&url)
         .header("Accept", "application/vnd.pypi.integrity.v1+json")

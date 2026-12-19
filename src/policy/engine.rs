@@ -209,9 +209,12 @@ impl PolicyEngine {
             }
         }
 
-        // Pre-query OSV batch for uncached public registry candidates when online.
-        let mut osv_map: Vec<Vec<String>> = vec![Vec::new(); coords.len()];
-        let mut osv_error: Option<String> = None;
+        type OsvBatchHandle =
+            tokio::task::JoinHandle<Result<Vec<Vec<String>>, crate::registry::RegistryError>>;
+
+        // Launch OSV batch lookup concurrently with per-package registry checks
+        // so live cold verification pays max(OSV, registry) instead of their sum.
+        let mut osv_task: Option<(Vec<usize>, OsvBatchHandle)> = None;
         if !self.config.offline {
             let cache_probe = MetadataCache::open_in_dir(&self.cache_dir).ok();
             let public_indices: Vec<usize> = coords
@@ -263,26 +266,60 @@ impl PolicyEngine {
             if !public_indices.is_empty() {
                 let batch_coords: Vec<PackageCoord> =
                     public_indices.iter().map(|&i| coords[i].clone()).collect();
-                match self.client.query_osv_batch(&batch_coords).await {
-                    Ok(results) => {
-                        for (pos, idx) in public_indices.into_iter().enumerate() {
-                            if let Some(ids) = results.get(pos) {
-                                osv_map[idx] = ids.clone();
-                            }
+                let client_for_osv = self.client.clone();
+                let handle =
+                    tokio::spawn(
+                        async move { client_for_osv.query_osv_batch(&batch_coords).await },
+                    );
+                osv_task = Some((public_indices, handle));
+            }
+        }
+
+        // Pre-fetch registry metadata concurrently while OSV is already in flight.
+        let mut pre_meta: Vec<Option<Result<RegistryMetadata, crate::registry::RegistryError>>> =
+            (0..coords.len()).map(|_| None).collect();
+        if let Some((ref indices, _)) = osv_task {
+            let sem = Arc::new(Semaphore::new(8));
+            let mut reg_set = JoinSet::new();
+            for &idx in indices {
+                let permit = sem.clone().acquire_owned().await.expect("semaphore open");
+                let client = self.client.clone();
+                let coord = coords[idx].clone();
+                let is_top = self
+                    .corpus
+                    .is_top_package(coord.ecosystem, &coord.normalized_name);
+                reg_set.spawn(async move {
+                    let _permit = permit;
+                    let res = client.fetch_metadata_with_hint(&coord, None, is_top).await;
+                    (idx, res)
+                });
+            }
+            while let Some(joined) = reg_set.join_next().await {
+                if let Ok((idx, res)) = joined {
+                    pre_meta[idx] = Some(res);
+                }
+            }
+        }
+
+        let mut osv_map: Vec<Vec<String>> = vec![Vec::new(); coords.len()];
+        let mut osv_error: Option<String> = None;
+        if let Some((public_indices, handle)) = osv_task {
+            match handle.await {
+                Ok(Ok(results)) => {
+                    for (pos, idx) in public_indices.into_iter().enumerate() {
+                        if let Some(ids) = results.get(pos) {
+                            osv_map[idx] = ids.clone();
                         }
                     }
-                    Err(err) => {
-                        // Record OSV error; if registry metadata is cached we still warn,
-                        // otherwise fail closed on live uncached targets.
-                        osv_error = Some(err.to_string());
-                    }
                 }
+                Ok(Err(err)) => osv_error = Some(err.to_string()),
+                Err(err) => osv_error = Some(err.to_string()),
             }
         }
 
         let sem = Arc::new(Semaphore::new(8));
         let mut join_set = JoinSet::new();
-        for (idx, coord) in coords.into_iter().enumerate() {
+        for ((idx, coord), prefetched) in coords.into_iter().enumerate().zip(pre_meta) {
             let permit = sem.clone().acquire_owned().await.expect("semaphore open");
             let corpus = self.corpus.clone();
             let client = self.client.clone();
@@ -305,6 +342,7 @@ impl PolicyEngine {
                     &cache_dir,
                     osv_ids,
                     osv_err.as_deref(),
+                    prefetched,
                 )
                 .await;
                 (idx, res)
@@ -383,6 +421,7 @@ async fn evaluate_single(
     cache_dir: &Path,
     osv_ids: Vec<String>,
     osv_err: Option<&str>,
+    prefetched_meta: Option<Result<RegistryMetadata, crate::registry::RegistryError>>,
 ) -> SingleOutcome {
     let safe_name = sanitize_identifier(&coord.name);
     let safe_ver = sanitize_identifier(&coord.version_spec);
@@ -691,7 +730,12 @@ async fn evaluate_single(
     }
 
     // 10. Live upstream registry lookup (fail closed on timeout/5xx/parse error).
-    let meta: RegistryMetadata = match client.fetch_metadata(coord, None).await {
+    let is_top = corpus.is_top_package(coord.ecosystem, &coord.normalized_name);
+    let meta_result = match prefetched_meta {
+        Some(res) => res,
+        None => client.fetch_metadata_with_hint(coord, None, is_top).await,
+    };
+    let meta: RegistryMetadata = match meta_result {
         Ok(m) => m,
         Err(err) => {
             findings.push(Finding {

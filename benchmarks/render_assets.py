@@ -313,7 +313,7 @@ def render_architecture_svg(results: dict) -> str:
   <rect x="388" y="234" width="348" height="74" rx="6" fill="#161b22" stroke="#8957e5" stroke-width="1"/>
   <text x="400" y="255" fill="#bc8cff" font-family="-apple-system, Segoe UI, sans-serif" font-size="11.5" font-weight="600">4. Live Registries, Provenance &amp; Sandbox</text>
   <text x="400" y="272" fill="#c9d1d9" font-family="ui-monospace, Menlo, monospace" font-size="9.5">npm SLSA DSSE | PyPI PEP 740 | crates | Go sumdb</text>
-  <text x="400" y="287" fill="#c9d1d9" font-family="ui-monospace, Menlo, monospace" font-size="9.5">Live OSV querybatch + bounded 2500 ms timeout</text>
+  <text x="400" y="287" fill="#c9d1d9" font-family="ui-monospace, Menlo, monospace" font-size="9.5">Parallel OSV querybatch + bounded 4000 ms timeout</text>
   <text x="400" y="301" fill="#8b949e" font-family="ui-monospace, Menlo, monospace" font-size="9.5">In-memory .tgz/.whl scan (16 MiB cap, 0 disk I/O)</text>
 
   <line x1="198" y1="308" x2="198" y2="334" stroke="#58a6ff" stroke-width="1.3" marker-end="url(#arrow)"/>

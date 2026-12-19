@@ -7,7 +7,7 @@ branding:
 
 inputs:
   version:
-    description: "pkgvouch release version (e.g. v0.1.0)"
+    description: "pkgvouch release tag (e.g. v0.1.0), or 'source' to build from checkout"
     required: false
     default: "v0.1.0"
   policy:
@@ -52,14 +52,33 @@ runs:
         PKGVOUCH_VERSION: ${{ inputs.version }}
       run: |
         set -euo pipefail
-        OS_NAME="$(uname -s | tr '[:upper:]' '[:lower:]')"
+        if [ "$PKGVOUCH_VERSION" = "source" ]; then
+          cargo build --release --manifest-path "${GITHUB_ACTION_PATH}/Cargo.toml"
+          EXT=""
+          case "$(uname -s)" in
+            MINGW*|MSYS*|CYGWIN*) EXT=".exe" ;;
+          esac
+          echo "PKGVOUCH_BIN=${GITHUB_ACTION_PATH}/target/release/pkgvouch${EXT}" >> "$GITHUB_ENV"
+          exit 0
+        fi
+
+        OS_RAW="$(uname -s)"
+        EXT=""
+        case "$OS_RAW" in
+          Linux*)  OS_NAME="linux" ;;
+          Darwin*) OS_NAME="darwin" ;;
+          MINGW*|MSYS*|CYGWIN*) OS_NAME="windows"; EXT=".exe" ;;
+          *) echo "Unsupported OS: $OS_RAW" >&2; exit 2 ;;
+        esac
+
         ARCH_RAW="$(uname -m)"
         case "$ARCH_RAW" in
           x86_64|amd64) ARCH_NAME="amd64" ;;
           arm64|aarch64) ARCH_NAME="arm64" ;;
           *) echo "Unsupported architecture: $ARCH_RAW" >&2; exit 2 ;;
         esac
-        ASSET="pkgvouch-${OS_NAME}-${ARCH_NAME}"
+
+        ASSET="pkgvouch-${OS_NAME}-${ARCH_NAME}${EXT}"
         BASE_URL="https://github.com/apebrahimi/pkgvouch/releases/download/${PKGVOUCH_VERSION}"
         TMP_DIR="$(mktemp -d)"
         curl -fsSL "${BASE_URL}/checksums.txt" -o "${TMP_DIR}/checksums.txt"
