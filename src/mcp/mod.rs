@@ -56,7 +56,7 @@ pub async fn run_stdio_server(base_opts: EvalOptions) -> i32 {
                     .and_then(Value::as_str)
                     .unwrap_or("");
                 let protocol_version = match requested {
-                    "2025-06-18" | "2025-03-26" | "2024-11-05" => requested,
+                    "2025-11-25" | "2025-06-18" | "2025-03-26" | "2024-11-05" => requested,
                     _ => "2025-06-18",
                 };
                 json!({
@@ -89,6 +89,11 @@ pub async fn run_stdio_server(base_opts: EvalOptions) -> i32 {
                 "jsonrpc": "2.0",
                 "id": id,
                 "result": { "resources": resource_definitions() }
+            }),
+            "resources/templates/list" => json!({
+                "jsonrpc": "2.0",
+                "id": id,
+                "result": { "resourceTemplates": [] }
             }),
             "resources/read" => handle_resource_read(id, &params, &base_opts),
             "prompts/list" => json!({

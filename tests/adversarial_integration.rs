@@ -763,6 +763,12 @@ fn mcp_stdio_server_serves_tools_resources_and_prompts() {
             }),
             json!({
                 "jsonrpc":"2.0",
+                "id":6,
+                "method":"resources/templates/list",
+                "params":{}
+            }),
+            json!({
+                "jsonrpc":"2.0",
                 "id":5,
                 "method":"prompts/get",
                 "params":{
@@ -784,7 +790,7 @@ fn mcp_stdio_server_serves_tools_resources_and_prompts() {
         .map(|l| serde_json::from_str(l).expect("valid JSON-RPC line"))
         .collect();
 
-    assert_eq!(lines.len(), 5);
+    assert_eq!(lines.len(), 6);
     assert_eq!(lines[0]["result"]["serverInfo"]["name"], "pkgvouch");
     assert_eq!(lines[0]["result"]["protocolVersion"], "2025-06-18");
     assert!(lines[0]["result"]["instructions"].as_str().is_some());
@@ -820,7 +826,14 @@ fn mcp_stdio_server_serves_tools_resources_and_prompts() {
         .as_str()
         .unwrap()
         .contains("top_pypi"));
-    assert!(lines[4]["result"]["messages"][0]["content"]["text"]
+    assert_eq!(
+        lines[4]["result"]["resourceTemplates"]
+            .as_array()
+            .unwrap()
+            .len(),
+        0
+    );
+    assert!(lines[5]["result"]["messages"][0]["content"]["text"]
         .as_str()
         .unwrap()
         .contains("huggingface-cli"));
