@@ -5,6 +5,7 @@
 [![PyPI](https://img.shields.io/pypi/v/pkgvouch.svg)](https://pypi.org/project/pkgvouch/)
 [![npm](https://img.shields.io/npm/v/pkgvouch.svg)](https://www.npmjs.com/package/pkgvouch)
 [![Glama MCP Score](https://glama.ai/mcp/servers/apebrahimi/pkgvouch/badges/score.svg)](https://glama.ai/mcp/servers/apebrahimi/pkgvouch)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/apebrahimi/pkgvouch/badge)](https://scorecard.dev/viewer/?uri=github.com/apebrahimi/pkgvouch)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 
 Polyglot pre-install package integrity, cryptographic provenance, and slopsquatting firewall for `npm`, `PyPI`, `Cargo`, and `Go`.
