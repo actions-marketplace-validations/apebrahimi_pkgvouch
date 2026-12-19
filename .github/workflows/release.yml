@@ -147,7 +147,7 @@ jobs:
 
   publish-mcp-registry:
     needs: [publish, publish-pypi, publish-npm, publish-crates]
-    if: ${{ always() && needs.publish.result == 'success' && vars.ENABLE_MCP_REGISTRY == 'true' }}
+    if: ${{ !failure() && !cancelled() && needs.publish.result == 'success' && vars.ENABLE_MCP_REGISTRY == 'true' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read

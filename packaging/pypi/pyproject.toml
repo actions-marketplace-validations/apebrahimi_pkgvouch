@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pkgvouch"
-version = "0.1.2"
+version = "0.1.3"
 description = "Polyglot pre-install package integrity, cryptographic provenance, and slopsquatting firewall."
 readme = "README.md"
 license = "Apache-2.0"
@@ -14,7 +14,6 @@ classifiers = [
   "Development Status :: 4 - Beta",
   "Environment :: Console",
   "Intended Audience :: Developers",
-  "License :: OSI Approved :: Apache Software License",
   "Topic :: Security",
 ]
 

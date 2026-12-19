@@ -2,6 +2,11 @@
 
 All notable changes to `pkgvouch` are documented in this file.
 
+## [0.1.3] - 2026-12-19
+
+### Fixed
+- Removed deprecated PEP 639 license classifier from `packaging/pypi/pyproject.toml` so `setuptools >= 77` builds wheel/sdist cleanly in OIDC Trusted Publishing releases.
+
 ## [0.1.2] - 2026-12-19
 
 ### Added

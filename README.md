@@ -195,7 +195,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - uses: apebrahimi/pkgvouch@v0.1.2
+      - uses: apebrahimi/pkgvouch@v0.1.3
         with:
           policy: balanced
           manifests-diff: "true"
