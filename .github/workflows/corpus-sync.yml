@@ -21,7 +21,7 @@ jobs:
       - name: Rebuild offline corpus from upstream feeds
         run: python3 scripts/build_corpus.py --out data/corpus.bin
       - name: Verify embedded corpus passes Rust tests
-        run: cargo test --lib corpus::
+        run: "cargo test --lib corpus::"
       - name: Open pull request if corpus changed
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
