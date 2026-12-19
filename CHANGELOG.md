@@ -2,6 +2,12 @@
 
 All notable changes to `pkgvouch` are documented in this file.
 
+## [0.1.1] - 2026-12-19
+
+### Fixed
+- Shortened `action.yml` description under GitHub Marketplace's 125-character limit and updated default release version.
+- Added Homebrew tap installation instructions (`brew install apebrahimi/tap/pkgvouch`).
+
 ## [0.1.0] - 2026-12-18
 
 ### Added

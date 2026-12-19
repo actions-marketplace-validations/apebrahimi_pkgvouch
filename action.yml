@@ -1,5 +1,5 @@
 name: "pkgvouch Dependency Integrity & Slopsquatting Firewall"
-description: "Verify added dependencies and lockfiles against SLSA/PEP 740 provenance, OpenSSF malware advisories, typosquatting, and slopsquatting before install."
+description: "Verify dependencies against SLSA/PEP 740 provenance, OpenSSF malware, typosquatting, and slopsquatting."
 author: "apebrahimi"
 branding:
   icon: "shield"
@@ -7,9 +7,9 @@ branding:
 
 inputs:
   version:
-    description: "pkgvouch release tag (e.g. v0.1.0), or 'source' to build from checkout"
+    description: "pkgvouch release tag (e.g. v0.1.1), or 'source' to build from checkout"
     required: false
-    default: "v0.1.0"
+    default: "v0.1.1"
   policy:
     description: "Policy profile: strict, balanced, or audit"
     required: false

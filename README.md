@@ -39,6 +39,12 @@ Measured with the LTO-stripped native release binary (`5.54 MB`, `13.33 MB` peak
 
 ## Installation
 
+### Homebrew (macOS and Linux)
+
+```bash
+brew install apebrahimi/tap/pkgvouch
+```
+
 ### From Source (Rust 1.80+)
 
 ```bash
@@ -178,7 +184,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - uses: apebrahimi/pkgvouch@v0.1.0
+      - uses: apebrahimi/pkgvouch@v0.1.1
         with:
           policy: balanced
           manifests-diff: "true"
