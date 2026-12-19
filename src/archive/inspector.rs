@@ -256,7 +256,16 @@ pub fn inspect_zip(bytes: &[u8]) -> ArchiveInspection {
             out.escalate(ScriptRisk::High, "corrupt zip archive entry");
             return out;
         };
-        let raw_path = file.name().to_string();
+        let raw_path = match file.name() {
+            Ok(name) => name.into_owned(),
+            Err(err) => {
+                out.escalate(
+                    ScriptRisk::Critical,
+                    format!("suspicious or cloaked zip entry header: {err}"),
+                );
+                return out;
+            }
+        };
         if has_path_traversal(&raw_path) {
             out.escalate(
                 ScriptRisk::Critical,
