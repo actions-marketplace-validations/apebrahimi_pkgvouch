@@ -4,6 +4,7 @@
 [![crates.io](https://img.shields.io/crates/v/pkgvouch.svg)](https://crates.io/crates/pkgvouch)
 [![PyPI](https://img.shields.io/pypi/v/pkgvouch.svg)](https://pypi.org/project/pkgvouch/)
 [![npm](https://img.shields.io/npm/v/pkgvouch.svg)](https://www.npmjs.com/package/pkgvouch)
+[![Glama MCP Score](https://glama.ai/mcp/servers/apebrahimi/pkgvouch/badges/score.svg)](https://glama.ai/mcp/servers/apebrahimi/pkgvouch)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 
 Polyglot pre-install package integrity, cryptographic provenance, and slopsquatting firewall for `npm`, `PyPI`, `Cargo`, and `Go`.
@@ -161,6 +162,10 @@ Exposed MCP capabilities:
 - Resources: `pkgvouch://policy/effective`, `pkgvouch://cache/status`
 - Prompt: `remediate_blocked_package`
 
+You can browse `pkgvouch`'s tools, quality score, and test the server via [Glama MCP Inspector](https://glama.ai/mcp/inspector) on its [Glama MCP Server Listing](https://glama.ai/mcp/servers/apebrahimi/pkgvouch):
+
+[![pkgvouch MCP server on Glama](https://glama.ai/mcp/servers/apebrahimi/pkgvouch/badges/card.svg)](https://glama.ai/mcp/servers/apebrahimi/pkgvouch)
+
 Agent Skill bundle: copy `skills/pkgvouch/` into your skills directory so Codex CLI, Claude Code, and Antigravity discover the pre-install workflow and remediation rules automatically.
 
 ### GitHub Actions (PR Diff + SARIF Code Scanning)
@@ -190,7 +195,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - uses: apebrahimi/pkgvouch@v0.1.1
+      - uses: apebrahimi/pkgvouch@v0.1.2
         with:
           policy: balanced
           manifests-diff: "true"

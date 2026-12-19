@@ -2,6 +2,13 @@
 
 All notable changes to `pkgvouch` are documented in this file.
 
+## [0.1.2] - 2026-12-19
+
+### Added
+- Official MCP Registry ownership markers (`mcpName` in npm `package.json` and `mcp-name` in PyPI `README.md`).
+- Minimal multi-stage `Dockerfile` for containerized MCP execution and Glama inspection.
+- Glama MCP directory badges and OIDC Trusted Publishing release automation.
+
 ## [0.1.1] - 2026-12-19
 
 ### Fixed
