@@ -1,5 +1,11 @@
 # pkgvouch
 
+[![CI](https://github.com/apebrahimi/pkgvouch/actions/workflows/ci.yml/badge.svg)](https://github.com/apebrahimi/pkgvouch/actions/workflows/ci.yml)
+[![crates.io](https://img.shields.io/crates/v/pkgvouch.svg)](https://crates.io/crates/pkgvouch)
+[![PyPI](https://img.shields.io/pypi/v/pkgvouch.svg)](https://pypi.org/project/pkgvouch/)
+[![npm](https://img.shields.io/npm/v/pkgvouch.svg)](https://www.npmjs.com/package/pkgvouch)
+[![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
+
 Polyglot pre-install package integrity, cryptographic provenance, and slopsquatting firewall for `npm`, `PyPI`, `Cargo`, and `Go`.
 
 `pkgvouch` sits in front of package managers (`npm`, `pnpm`, `yarn`, `bun`, `npx`, `pip`, `uv`, `uvx`, `poetry`, `cargo`, `go`), AI coding agent hooks (`Claude Code`, `Cursor`, `Codex CLI`, `Antigravity`), MCP clients, and CI pull-request checks. Before any dependency is downloaded or executed, `pkgvouch` verifies package existence, publication age, cryptographic build provenance (npm SLSA DSSE, PyPI PEP 740, Go checksum database), OpenSSF `malicious-packages` advisories, BK-tree typosquatting, dependency confusion collisions, and in-memory install-script payloads.
@@ -45,24 +51,24 @@ Measured with the LTO-stripped native release binary (`5.54 MB`, `13.33 MB` peak
 brew install apebrahimi/tap/pkgvouch
 ```
 
-### From Source (Rust 1.80+)
+### Cargo (`crates.io`)
 
 ```bash
-cargo install --git https://github.com/apebrahimi/pkgvouch
+cargo install pkgvouch
+```
+
+### Zero-Install Wrappers (`uvx` / `npx`)
+
+Both wrappers have zero third-party dependencies and verify the downloaded platform binary against SHA-256 `checksums.txt` before execution:
+
+```bash
+uvx pkgvouch --version
+npx -y pkgvouch --version
 ```
 
 ### Prebuilt Static Binaries
 
 Download the platform binary and `checksums.txt` from [GitHub Releases](https://github.com/apebrahimi/pkgvouch/releases) (all release artifacts include GitHub SLSA Build Provenance attestations).
-
-### Thin Language Wrappers (npm / PyPI)
-
-Zero-dependency release launchers live in `packaging/npm` and `packaging/pypi`. Once published alongside tagged releases, they download the platform binary and verify `checksums.txt` SHA-256 before execution:
-
-```bash
-npx pkgvouch --version
-uvx pkgvouch --version
-```
 
 ## Quick Start
 

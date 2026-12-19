@@ -1,11 +1,12 @@
 {
   "name": "pkgvouch",
   "version": "0.1.1",
+  "mcpName": "io.github.apebrahimi/pkgvouch",
   "description": "Polyglot pre-install package integrity, cryptographic provenance, and slopsquatting firewall.",
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
-    "url": "https://github.com/apebrahimi/pkgvouch.git"
+    "url": "git+https://github.com/apebrahimi/pkgvouch.git"
   },
   "homepage": "https://github.com/apebrahimi/pkgvouch",
   "bugs": "https://github.com/apebrahimi/pkgvouch/issues",

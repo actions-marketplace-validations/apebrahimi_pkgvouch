@@ -6,7 +6,8 @@ build-backend = "setuptools.build_meta"
 name = "pkgvouch"
 version = "0.1.1"
 description = "Polyglot pre-install package integrity, cryptographic provenance, and slopsquatting firewall."
-license = { text = "Apache-2.0" }
+readme = "README.md"
+license = "Apache-2.0"
 requires-python = ">=3.9"
 keywords = ["security", "supply-chain", "slopsquatting", "provenance", "mcp"]
 classifiers = [
